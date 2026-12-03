@@ -17,23 +17,17 @@ you get in a web view, using the page and handler the SDK gives you.
 From Skyra (ask at support@skyra.no):
 
 - your organisation's slug;
-- the `app-surveys` and `widget-store` features switched on for your organisation.
-  `app-surveys` lets a survey run in the app, with its share of visitors and its
-  retake and retrigger times. `widget-store` lets the survey in the web view report
-  back to the app.
+- app surveys switched on for your organisation.
 
-In the Skyra dashboard, a published inline survey set to run in the app: in the
+In the Skyra dashboard, a published inline survey that runs in the app: in the
 survey's **Publish** step, under **Where to show**, choose **App**. An app survey never
 shows on your website. Set **Show to how many visitors?**, **Retake in** and
 **Retrigger after** in the same place.
 
-If `app-surveys` is on but **Where to show** has no **Website** / **App** choice, set
-the survey up the older way instead: no URL rules and the audience rule **Include if
-`channel` equals `app`**. The SDK sends that trait with every request.
-
-Audience rules, such as one on the screen, need **Audience targeting**, switched on
-by an organisation admin under **Settings → General → Early access · Organisation**.
-The older setup needs it too.
+To show a survey only on some screens, or to some users, add audience rules on traits
+such as `screen`. They need **Audience targeting**, switched on by an organisation
+admin under **Settings → General → Early access · Organisation**. A survey without
+audience rules doesn't need it.
 
 In your project: Xcode 16.0+ and an app supporting iOS 15+.
 
@@ -62,7 +56,7 @@ thread.
 | Setting | Meaning |
 | --- | --- |
 | `organization` | Your organisation's slug in Skyra, such as `acme`: the `org` in your website's installation script. Required. |
-| `language` | The language your app shows its content in, such as `nb` or `en-GB`. |
+| `language` | The language you'd like surveys in, such as `nb` or `en-GB`. A preference: see `language` in step 3. |
 | `traits` | Traits that hold for the whole session, such as `plan`. |
 | `persistence` | `.persistent` (default) keeps what visitors did in UserDefaults; `.ephemeral` keeps it in memory. |
 
@@ -85,6 +79,13 @@ guard let survey = surveys.first else { return }   // nothing to show
 
 Show the first survey; one the visitor has started always comes first. An empty list,
 or an error, means show nothing.
+
+Each `SkyraSurvey` has:
+
+| Field | Meaning |
+| --- | --- |
+| `slug` | The survey, as `organisation/survey`, such as `acme/feedback`. |
+| `language` | The language to show it in. Skyra picks the first language the survey has from: your configured `language`, the device's preferred language, then the survey's main language. `nb` and `no` count as the same, so you can ask for `nb` and get `no`. |
 
 The traits you pass are added to the configured ones for this call. Screens are
 traits: a survey aimed at the checkout screen comes back when you pass
@@ -123,19 +124,24 @@ webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
 - `skyra.messageHandler` receives every report, for example "started", "on question
   2" or "finished", and stores it. That's how the next `getSurveys` knows a survey
   was finished. It ignores reports from frames embedded in your page.
-- `<html lang>` makes the survey use the language Skyra chose.
+- Register one handler under `Skyra.messageHandlerName`: this one, or the one with a
+  listener [below](#hearing-what-the-visitor-does), not both. WebKit raises an
+  exception, and the app crashes, when the same name is registered twice.
+- `<html lang="\(survey.language)">` shows the survey in the language Skyra chose. Use
+  `survey.language`, not your configured language; they can differ.
 - Use an `https` `baseURL`. The host doesn't have to exist; nothing is loaded from it.
-- When the web view goes away, call
+- When you're done with the web view, for example when its screen is dismissed, call
   `configuration.userContentController.removeScriptMessageHandler(forName: Skyra.messageHandlerName)`.
+  The configuration holds on to the handler until then.
 
 Everything is stored as it happens, so there's nothing to do when the web view
 closes. A visitor who leaves halfway continues at the same question next time.
 
-### Closing the web view when the survey ends
+### Hearing what the visitor does
 
-The survey doesn't close the web view itself. To hear when a survey changes, for
-example to close the web view when it's finished, implement `SkyraSurveyListener` and
-pass it to the handler. It's called after the change is stored:
+To react to the survey, for example to close the web view, implement
+`SkyraSurveyListener` and register `skyra.messageHandler(listener:)` **instead of**
+`skyra.messageHandler`:
 
 ```swift
 final class SurveyViewController: UIViewController, SkyraSurveyListener {
@@ -146,12 +152,34 @@ final class SurveyViewController: UIViewController, SkyraSurveyListener {
     }
 }
 
-// Where you set up the web view:
+// Where you set up the web view, in place of skyra.messageHandler:
 configuration.userContentController.add(
     skyra.messageHandler(listener: self),
     name: Skyra.messageHandlerName
 )
 ```
+
+The listener is called on the main thread, after the change is stored, once per
+change:
+
+| State | When |
+| --- | --- |
+| `.capture` | The survey has loaded and its session has started, before the first answer. |
+| `.completed` | The visitor finished: after the last answer, or, when the survey ends with a thank-you card, when they press that card's button. |
+| `.rejected` | The visitor pressed the close button (×) on a question before finishing. |
+
+`.selected` isn't reported for app surveys.
+
+The web view never closes itself; your app closes it on `.completed` and `.rejected`,
+as in the example:
+
+- Every question has a close button (×, named "Lukk" or "Close" for VoiceOver).
+  Pressing it records the survey as closed: the listener gets `.rejected`, and the
+  survey stays away until **Retrigger after** has passed.
+- A thank-you card at the end has no ×. After the last answer the card shows and
+  nothing is reported yet, so the web view stays open and the visitor sees it. Its own
+  button ("Lukk" or "Close") reports `.completed`. A survey without a thank-you card
+  reports `.completed` on the last answer.
 
 The handler holds the listener weakly, so the view controller can be its own
 listener.
@@ -160,12 +188,12 @@ listener.
 
 For each survey, the SDK keeps the visitor's last step:
 
-| State | Set when | Effect on the next `getSurveys` |
+| `SkyraState.Status` | Meaning | Effect on the next `getSurveys` |
 | --- | --- | --- |
-| `Selected` | The survey was shown. | Still returned. |
-| `Capture` | The visitor started answering. | Still returned, first. |
-| `Completed` | The visitor finished. | Left out until the survey's retake time has passed. |
-| `Rejected` | The visitor closed it unfinished. | Left out until the survey's retrigger time has passed. |
+| `.selected` | The survey was shown and no session has started. The survey doesn't report it for app surveys. | Still returned. |
+| `.capture` | The survey loaded and its session started. The visitor may not have answered yet. | Still returned, first, and continues at the same question. |
+| `.completed` | The visitor finished. | Left out until **Retake in** has passed. |
+| `.rejected` | The visitor closed it with × on a question before finishing. | Left out until **Retrigger after** has passed. |
 
 Skyra also shows each app survey to only its share of visitors. A visitor who isn't
 picked gets nothing for a while, at least an hour, however often the app asks. One who
@@ -194,19 +222,23 @@ Merge rules and the stored format are in the [reference](Reference.md).
 ## Troubleshooting
 
 **No survey comes back.**
-- Check the survey: published, inline, set to **App** under **Where to show** (or the
-  older setup), and the traits you pass match its audience rules, including the screen.
+- Check the survey: published, inline, set to **App** under **Where to show**, and the
+  traits you pass match its audience rules, including the screen. If **Where to show**
+  has no **App** choice, ask support@skyra.no.
 - **Show to how many visitors?** below 100%: this visitor wasn't picked. Use 100% while
   testing.
-- Audience rules or the older `channel` rule aren't saved unless Audience targeting is on.
+- Audience rules aren't saved unless Audience targeting is on.
 - `print(try skyra.state())`. A `Completed` or `Rejected` survey is left out until its
   retake or retrigger time has passed. Use `.ephemeral` persistence while testing to
   start empty on each launch.
 - `decisionHTTPStatus(404)`: the organisation slug is wrong.
 - `URLError` timeout: Skyra didn't answer within 1.5 seconds.
 
-**A finished survey comes back straight away.** `app-surveys` isn't switched on.
+**The app crashes when it sets up the web view.** A handler is registered twice under
+`Skyra.messageHandlerName`, for example both `skyra.messageHandler` and
+`skyra.messageHandler(listener:)`. Register one.
 
-**Progress is lost, or `skyra.state()` stays empty after answering.** `widget-store`
-isn't switched on, or `skyra.messageHandler` isn't registered under
-`Skyra.messageHandlerName`.
+**A finished survey comes back straight away, or progress is lost, or `skyra.state()`
+stays empty after answering.** No handler is registered under
+`Skyra.messageHandlerName`, or app surveys aren't fully switched on for your
+organisation: ask support@skyra.no.

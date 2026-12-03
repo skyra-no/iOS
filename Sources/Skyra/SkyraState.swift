@@ -11,7 +11,8 @@ public struct SkyraState: Equatable, Sendable {
     public enum Status: String, Sendable {
         /// The survey was shown to the visitor.
         case selected = "Selected"
-        /// The visitor started answering.
+        /// The survey's session started. In a web view this is as soon as the survey has loaded,
+        /// before the first answer.
         case capture = "Capture"
         /// The visitor finished the survey.
         case completed = "Completed"
