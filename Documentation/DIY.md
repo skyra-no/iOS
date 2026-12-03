@@ -13,24 +13,25 @@ The survey itself still runs in Skyra's widget in a web view, as in the
 Skyra decides everything: audience, share of visitors, retake and retrigger times. Your
 app never filters, reorders or holds back a survey itself.
 
-> **Status.** The decision request follows Skyra's versioned decision contract and is
-> stable. The store's format inside the web view (section 3) follows the widget's own
-> format and is not yet a published contract. Talk to Skyra before you ship a DIY
-> integration, so a widget change doesn't break it.
-
-The dashboard setup and the features to switch on are the same as in
+The dashboard setup and what Skyra switches on for you are the same as in
 [what you need](Installation.md#what-you-need).
 
+> **Status.** The decision request in section 1 is version 1 of Skyra's decision
+> contract and is stable. The store's format inside the web view (section 3) follows
+> the widget's own format and is not yet a published contract. Talk to Skyra before you
+> ship a DIY integration, so a widget change doesn't break it.
+
 ## 1. The decision request
+
+Send this request when the screen or a trait changes. In the example, the visitor is on
+the checkout screen and has already completed `acme/feedback`.
 
 ```http
 POST https://ingest.skyra.no/v1/decide
 Content-Type: application/json
 Cache-Control: no-store
 User-Agent: AcmeApp/4.2 (iOS 18.1)
-```
 
-```json
 {
   "version": 1,
   "org": "acme",
@@ -50,6 +51,16 @@ User-Agent: AcmeApp/4.2 (iOS 18.1)
 }
 ```
 
+### Headers
+
+| Header | Value |
+| --- | --- |
+| `Content-Type` | `application/json`. |
+| `Cache-Control` | `no-store`. |
+| `User-Agent` | Required. Your app's name and version and the operating system, such as `AcmeApp/4.2 (iOS 18.1)`. |
+
+### Body
+
 | Field | Required | Value |
 | --- | --- | --- |
 | `version` | Yes | `1`. |
@@ -58,60 +69,58 @@ User-Agent: AcmeApp/4.2 (iOS 18.1)
 | `url` | Yes | `null`, sent explicitly. A missing URL is how Skyra knows the request comes from an app. |
 | `device` | Yes | `"mobile"` or `"tablet"`. |
 | `timeZone` | Yes | An IANA name such as `Europe/Oslo`, at most 64 characters. Send `"UTC"` if you have no valid name. |
-| `language` | No | The language your app shows, such as `nb` or `en-GB`. Leave the key out rather than send `null`. |
+| `language` | No | The language you'd like surveys in, such as `nb` or `en-GB`. Leave the key out rather than send `null`. |
 | `locale` | No | The device's preferred language as a tag with a hyphen, such as `nb-NO`, not `nb_NO`. Leave it out if you don't have one. |
-| `traits` | Yes | All traits for this moment, not only the changes. Always include `"channel": "app"`. |
+| `traits` | Yes | All traits for this moment, not only the changes, with `"channel": "app"` set last so nothing overwrites it. At most 50 traits, `channel` included. Names are letters, digits, `_` and `-`, starting with a letter or digit, at most 100 characters. Values are strings of at most 256 characters. |
 | `skyraState` | Yes | The whole store from section 2, without `progress`. |
 
-Traits:
+### Sending it
 
-- at most 50 traits, `channel` included;
-- names of letters, digits, `_` and `-`, starting with a letter or digit, at most 100
-  characters;
-- values are strings of at most 256 characters;
-- set `channel` to `"app"` last, so nothing else can overwrite it.
-
-The User-Agent must describe your app, for example `AcmeApp/4.2 (iOS 18.1)`. The
-package sends `Skyra-iOS/<version> (<app>/<version>; <OS> <version>)`.
-
-Limits:
-
-- keep the body under 64 KB;
-- give up after 1.5 seconds and don't retry;
-- don't follow redirects, cache the answer or send cookies;
-- ask when the screen or a trait changes, never in a loop.
+- Keep the body under 64 KB.
+- Give up after 1.5 seconds, and don't retry.
+- Don't send it in a loop.
+- Don't follow redirects, cache the answer or send cookies.
 
 ### The answer
+
+Skyra answers with the surveys this visitor may see now. For the request above, where
+the visitor already finished `acme/feedback`, it could be another survey:
 
 ```json
 {
   "version": 1,
   "popup": null,
-  "inline": [{ "slug": "acme/feedback", "language": "nb" }],
+  "inline": [{ "slug": "acme/checkout", "language": "nb" }],
   "rulesVersion": 1795695091445789
 }
 ```
 
-- Any status other than 200 is an error. 404 means Skyra doesn't know the organisation.
-- `version` must be `1`, and `inline` must be a list.
-- Each entry has a `slug` (`organisation/survey`, starting with your organisation) and
-  the `language` to show it in.
-- Read only `inline`, and ignore every other field. The answer can hold fields that
-  aren't in this example, and new ones can be added.
-- Show the list as it is, in its order. An empty list means nothing to show.
-- The package treats one malformed entry as a malformed answer and shows nothing.
+| Field | Value |
+| --- | --- |
+| `version` | `1`. |
+| `inline` | The surveys to show, in order, possibly empty. Each has a `slug` (`organisation/survey`, starting with your organisation) and the `language` to show it in. |
+
+Read only these two fields and ignore the rest, including `popup` and `rulesVersion`.
+The answer can hold fields that aren't in this example, and new ones can be added.
+
+Show the surveys in `inline` as they are, in their order. An empty list means nothing to
+show. Treat these as errors and show nothing: a status other than 200 (404 means Skyra
+doesn't know the organisation), a `version` other than `1`, or any malformed entry in
+`inline`.
 
 ## 2. The store
 
-One store per organisation, on the device:
+Keep one store per organisation on the device. This is the visitor from section 1, now
+halfway through `acme/checkout`:
 
 ```json
 {
   "visitorId": "01JDQ8Z5T6W7X8Y9ZABCDEFGHJ",
   "surveys": {
-    "acme/feedback": {
+    "acme/feedback": { "state": "Completed", "lastSync": 1795000000000 },
+    "acme/checkout": {
       "state": "Capture",
-      "lastSync": 1795000000000,
+      "lastSync": 1795100000000,
       "sessionId": "01JDQ9A1B2C3D4E5F6G7H8J9KM",
       "progress": { }
     }
@@ -153,19 +162,48 @@ Also keep at most 200 entries, the most recent ones. Keep all progress under 1 M
 together, dropping the oldest progress first, and drop progress for one survey that is
 over 64 KB.
 
-In the decision request, `skyraState` is the store with `progress` removed.
-
 ## 3. The web view bridge
 
+The widget doesn't talk to your app directly. Your page gives it a `store` in
+`SKYRA_CONFIG`; the widget reads the visitor's state from it and writes every change
+back to it, and your page passes each write on to the app.
+
+### What the widget reads
+
+The widget keeps the store in its own shape. For the store in section 2:
+
+```json
+{
+  "state": {
+    "_id": "01JDQ8Z5T6W7X8Y9ZABCDEFGHJ",
+    "acme/feedback": { "state": "Completed", "lastSync": 1795000000000 },
+    "acme/checkout": { "state": "Capture", "lastSync": 1795100000000, "sessionId": "01JDQ9A1…" }
+  },
+  "progress": {
+    "acme/checkout": { "lastSync": 1795100000000, "_owner": { "sessionId": "01JDQ9A1…" } }
+  }
+}
+```
+
+- `state._id` is the visitor ID.
+- Each survey's `state`, `lastSync` and `sessionId` go under its slug in `state`.
+- Each survey's progress goes under its slug in `progress`. The progress object holds
+  more than shown here; `lastSync` and `_owner.sessionId` are the only fields you read.
+  Store and hand back the rest unchanged.
+- Both `state` and `progress` are always there. For a new visitor it's
+  `{ "state": { "_id": "<visitorId>" }, "progress": {} }`. Without `progress`,
+  `progress.read` throws inside the widget.
+
+### The page
+
 Load the survey page from the [integration guide](Installation.md#4-show-the-survey-in-a-web-view)
-with an `https` base URL, and replace `widgetConfig()` with your own script, run before
-the widget's script:
+with an `https` base URL, and replace `widgetConfig()` with this script, before the
+widget's script:
 
 ```html
 <script>
   (() => {
-    // The store as the widget reads it (see below). Always both keys:
-    // { "state": { "_id": "<visitorId>", … }, "progress": {} } for a new visitor.
+    // Your store in the widget's shape, as above.
     const saved = { state: { _id: "01JDQ8Z5T6W7X8Y9ZABCDEFGHJ" }, progress: {} }
     const send = () => { /* post `saved` to your app */ }
     window.SKYRA_CONFIG = {
@@ -188,44 +226,19 @@ the widget's script:
 </script>
 ```
 
-- `traits` must be the same traits you sent in the decision request, `channel` included.
+- Build the page each time you show a survey, with the store as it is then. The visitor
+  ID must exist before that (section 2).
+- `traits` are the same traits you sent in the decision request, `channel` included.
   With `channel: "app"`, the widget asks for app surveys and never starts a website popup.
-- Build the page each time you show a survey, so `saved` holds the current store.
-- `saved` must always have both `state` and `progress`. For a new visitor, `progress`
-  is `{}`. Without it, `progress.read` throws inside the widget.
-- Create the visitor ID before you build the page, the first time you need it: before
-  the first decision request, and keep it (section 2).
-- `send` posts the whole object back to the app, on every change.
-- The widget sends after each step, sometimes twice in a row with the same content.
-  Merging the same message twice must leave the store unchanged; the merge rules below
-  do.
-- Accept messages from your own page only, not from frames embedded in it.
-- `state.clear()` stays a no-op, as in the package. The widget calls it only when a
-  page script removes the whole state through the widget's storage API, never during a
+- `state.clear()` stays a no-op, as in the package. The widget calls it only when a page
+  script removes the whole state through the widget's storage API, never during a
   survey, and the store should keep the visitor ID and history.
 
-The widget reads and writes the store in its own shape:
+### Taking back what the widget writes
 
-```json
-{
-  "state": {
-    "_id": "01JDQ8Z5T6W7X8Y9ZABCDEFGHJ",
-    "acme/feedback": { "state": "Capture", "lastSync": 1795000000000, "sessionId": "01JDQ9A1…" }
-  },
-  "progress": {
-    "acme/feedback": { "lastSync": 1795000000000, "_owner": { "sessionId": "01JDQ9A1…" } }
-  }
-}
-```
-
-The widget's progress object holds more than this. `lastSync` and `_owner.sessionId` are
-the only fields you read; store and hand back the rest unchanged.
-
-To turn your store into this, put `visitorId` in `state._id`, each survey's `state`,
-`lastSync` and `sessionId` under its slug in `state`, and its progress under its slug in
-`progress`.
-
-To read back what the widget sent:
+The widget writes after each step, and `send` posts the whole object to your app each
+time, sometimes twice in a row with the same content. Accept messages from your own
+page only, not from frames embedded in it. For each message:
 
 1. Take `state._id` as the visitor ID. Ignore the message if it isn't a valid ULID.
 2. Every other key in `state` is a survey entry, except `_l`. `_l` is the language the
@@ -235,18 +248,8 @@ To read back what the widget sent:
    that progress. Its time is the progress's own `lastSync`, or the entry's time if it
    has none. Its session is `progress._owner.sessionId`, or the entry's. Skip this step
    when the entry already says `Completed` or `Rejected` at the same time or later.
-4. Merge the result into your store (below) and save it.
-
-The widget doesn't close the web view itself. Close it when a survey turns `Completed` or
-`Rejected`:
-
-- Every question has a close button (×). Pressing it writes `Rejected`, and the survey stays
-  away until its **Retrigger after** time has passed.
-- A thank-you card at the end has no ×. After the last answer the card shows and nothing
-  new is written yet, so keep the web view open. The card's own button writes `Completed`.
-- If your app removes the web view while the survey is still `Capture`, nothing is
-  written. The survey comes back on the next request, at the question where the visitor
-  left off.
+4. Merge the result into your store with the rules below, and save it. Merging the same
+   message twice leaves the store unchanged.
 
 ### Merging two copies
 
@@ -258,6 +261,20 @@ Use the same rules everywhere you combine two copies of the store:
 - **Each survey:** the entry with the later `lastSync` wins. On equal times, the state
   further along wins: `Selected` < `Capture` < `Rejected` < `Completed`. On the same
   state and time, keep whichever side has a `sessionId`, and take the incoming progress.
+
+### Closing the web view
+
+The widget doesn't close the web view itself. Close it when a survey turns `Completed`
+or `Rejected`:
+
+- Every question has a close button (×). Pressing it writes `Rejected`, and the survey
+  stays away until its **Retrigger after** time has passed.
+- A thank-you card at the end has no ×. After the last answer the card shows and nothing
+  new is written yet, so keep the web view open. The card's own button writes
+  `Completed`.
+- If your app removes the web view while the survey is still `Capture`, nothing is
+  written. The survey comes back on the next request, at the question where the visitor
+  left off.
 
 ## Mistakes that don't show as errors
 
