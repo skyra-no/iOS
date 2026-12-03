@@ -6,16 +6,18 @@ Surveys are shown by the Skyra widget in your own web view. Beta, iOS only.
 
 ## Requirements
 
-- iOS 15+, Xcode 16.0+, Swift 5 language mode.
+- iOS 15+ and Xcode 16.0+. The package compiles in Swift 5 language mode; your app can
+  use Swift 5 or Swift 6.
 - No dependencies. The package bundles a privacy manifest.
-- Three features switched on for your organisation. See
-  [what you need](Documentation/Installation.md#what-you-need).
+- App surveys switched on for your organisation by Skyra, and an app survey in the
+  dashboard. See [what you need](Documentation/Installation.md#what-you-need).
 
 ## Install
 
 Add `https://github.com/skyra-no/iOS` in Xcode with **Up to Next Minor Version** from
 `0.2.0`, and add the **Skyra** product to your app target. Until 1.0, a minor version
-can change the API and a patch version can't. See the [changelog](CHANGELOG.md).
+can change the API and a patch version can't. Versions are git tags; there is no
+GitHub Releases page. See the [changelog](CHANGELOG.md) for what changed.
 
 ## Quick start
 
