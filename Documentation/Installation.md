@@ -2,9 +2,9 @@
 
 ## How it works
 
-**Skyra** decides which survey a visitor sees and when it may come back, and runs the
-survey itself: the questions, the answers and sending them to Skyra. The survey runs
-in a web view, the same way it does on a website.
+**Skyra** decides which survey a visitor sees, how many visitors see it and when it
+may come back, and runs the survey itself: the questions, the answers and sending
+them to Skyra. The survey runs in a web view, the same way it does on a website.
 
 **The SDK** remembers what each visitor did with each survey, asks Skyra which
 survey to show, and stores what the survey reports from the web view.
@@ -18,16 +18,22 @@ From Skyra (ask at support@skyra.no):
 
 - your organisation's slug;
 - the `app-surveys` and `widget-store` features switched on for your organisation.
-  `app-surveys` keeps a finished survey away until its retake time has passed.
-  `widget-store` lets the survey in the web view report back to the app.
+  `app-surveys` lets a survey run in the app, with its share of visitors and its
+  retake and retrigger times. `widget-store` lets the survey in the web view report
+  back to the app.
 
-In the Skyra dashboard:
+In the Skyra dashboard, a published inline survey set to run in the app: in the
+survey's **Publish** step, under **Where to show**, choose **App**. An app survey never
+shows on your website. Set **Show to how many visitors?**, **Retake in** and
+**Retrigger after** in the same place.
 
-- **Audience targeting** switched on by an organisation admin under
-  **Settings → General → Early access · Organisation**;
-- a published inline survey with no URL rules and the audience rule **Include if
-  `channel` equals `app`**. Only the app sends that trait, so the survey never shows
-  on your website.
+If `app-surveys` is on but **Where to show** has no **Website** / **App** choice, set
+the survey up the older way instead: no URL rules and the audience rule **Include if
+`channel` equals `app`**. The SDK sends that trait with every request.
+
+Audience rules, such as one on the screen, need **Audience targeting**, switched on
+by an organisation admin under **Settings → General → Early access · Organisation**.
+The older setup needs it too.
 
 In your project: Xcode 16.0+ and an app supporting iOS 15+.
 
@@ -161,8 +167,13 @@ For each survey, the SDK keeps the visitor's last step:
 | `Completed` | The visitor finished. | Left out until the survey's retake time has passed. |
 | `Rejected` | The visitor closed it unfinished. | Left out until the survey's retrigger time has passed. |
 
-Retake and retrigger times are set on the survey in Skyra, so you can change them
-without an app update. A survey's entry is dropped 400 days after it last changed.
+Skyra also shows each app survey to only its share of visitors. A visitor who isn't
+picked gets nothing for a while, at least an hour, however often the app asks. One who
+started answering always gets it back.
+
+The share of visitors and the retake and retrigger times are set on the survey in
+Skyra, so you can change them without an app update. A survey's entry is dropped 400
+days after it last changed.
 Merge rules and the stored format are in the [reference](Reference.md).
 
 ## Errors
@@ -183,9 +194,11 @@ Merge rules and the stored format are in the [reference](Reference.md).
 ## Troubleshooting
 
 **No survey comes back.**
-- Check the survey: published, inline, no URL rules, Include if `channel` equals
-  `app`, and the traits you pass match its other audience rules, including the screen.
-- Check that Audience targeting is on, or the `channel` rule isn't saved.
+- Check the survey: published, inline, set to **App** under **Where to show** (or the
+  older setup), and the traits you pass match its audience rules, including the screen.
+- **Show to how many visitors?** below 100%: this visitor wasn't picked. Use 100% while
+  testing.
+- Audience rules or the older `channel` rule aren't saved unless Audience targeting is on.
 - `print(try skyra.state())`. A `Completed` or `Rejected` survey is left out until its
   retake or retrigger time has passed. Use `.ephemeral` persistence while testing to
   start empty on each launch.

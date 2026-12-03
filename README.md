@@ -8,7 +8,7 @@ Surveys are shown by the Skyra widget in your own web view. Beta, iOS only.
 
 - iOS 15+, Xcode 16.0+, Swift 5 language mode.
 - No dependencies. The package bundles a privacy manifest.
-- Three features switched on for your organisation. See
+- Features switched on for your organisation and an app survey in the dashboard. See
   [what you need](Documentation/Installation.md#what-you-need).
 
 ## Install
