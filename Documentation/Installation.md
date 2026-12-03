@@ -119,16 +119,16 @@ let webView = WKWebView(frame: .zero, configuration: configuration)
 webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
 ```
 
-- `widgetConfig()` tells the survey your organisation, your traits, and where to
-  report: to the app instead of cookies.
+- `widgetConfig()` tells the survey your organisation and your traits, and has it
+  report to the app.
 - `skyra.messageHandler` receives every report, for example "started", "on question
   2" or "finished", and stores it. That's how the next `getSurveys` knows a survey
   was finished. It ignores reports from frames embedded in your page.
 - Register one handler under `Skyra.messageHandlerName`: this one, or the one with a
-  listener [below](#hearing-what-the-visitor-does), not both. WebKit raises an
-  exception, and the app crashes, when the same name is registered twice.
-- `<html lang="\(survey.language)">` shows the survey in the language Skyra chose. Use
-  `survey.language`, not your configured language; they can differ.
+  listener [below](#hearing-what-the-visitor-does). WebKit raises an exception, and the
+  app crashes, when the same name is registered twice.
+- `<html lang="\(survey.language)">` shows the survey in the language Skyra chose, which
+  can differ from your configured language.
 - Use an `https` `baseURL`. The host doesn't have to exist; nothing is loaded from it.
 - When you're done with the web view, for example when its screen is dismissed, call
   `configuration.userContentController.removeScriptMessageHandler(forName: Skyra.messageHandlerName)`.
@@ -146,8 +146,16 @@ To react to the survey, for example to close the web view, implement
 ```swift
 final class SurveyViewController: UIViewController, SkyraSurveyListener {
     func surveyDidChange(_ slug: String, to state: SkyraState.Status) {
-        if state == .completed || state == .rejected {
+        switch state {
+        case .rejected:
             dismiss(animated: true)
+        case .completed:
+            // A thank-you card may be showing: give the visitor time to read it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                self.dismiss(animated: true)
+            }
+        default:
+            break
         }
     }
 }
@@ -165,21 +173,23 @@ change:
 | State | When |
 | --- | --- |
 | `.capture` | The survey has loaded and its session has started, before the first answer. |
-| `.completed` | The visitor finished: after the last answer, or, when the survey ends with a thank-you card, when they press that card's button. |
+| `.completed` | The visitor finished: after the last answer, or, when the survey ends with a thank-you card, as soon as that card shows. |
 | `.rejected` | The visitor pressed the close button (×) on a question before finishing. |
 
 `.selected` isn't reported for app surveys.
 
-The web view never closes itself; your app closes it on `.completed` and `.rejected`,
-as in the example:
+Your app closes the web view, as in the example:
 
-- Every question has a close button (×, named "Lukk" or "Close" for VoiceOver).
-  Pressing it records the survey as closed: the listener gets `.rejected`, and the
-  survey stays away until **Retrigger after** has passed.
-- A thank-you card at the end has no ×. After the last answer the card shows and
-  nothing is reported yet, so the web view stays open and the visitor sees it. Its own
-  button ("Lukk" or "Close") reports `.completed`. A survey without a thank-you card
-  reports `.completed` on the last answer.
+- **On `.rejected`, close at once.** Every question has a close button (×, named
+  "Lukk" or "Close" for VoiceOver). Pressing it records the survey as closed: the
+  listener gets `.rejected`, and the survey stays away until **Retrigger after** has
+  passed.
+- **On `.completed`, close after about 3 seconds.** A survey that ends with a thank-you
+  card reports `.completed` as soon as the card shows, and the card stays on screen. It
+  has no ×; its own button ("Lukk" or "Close") reports nothing more, because the survey
+  is already finished. Closing at once would hide the card. A survey without a
+  thank-you card reports `.completed` on the last answer, and the 3 seconds is just a
+  short pause.
 
 The handler holds the listener weakly, so the view controller can be its own
 listener.

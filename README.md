@@ -16,8 +16,8 @@ Surveys are shown by the Skyra widget in your own web view. Beta, iOS only.
 
 Add `https://github.com/skyra-no/iOS` in Xcode with **Up to Next Minor Version** from
 `0.2.0`, and add the **Skyra** product to your app target. Until 1.0, a minor version
-can change the API and a patch version can't. Versions are git tags; there is no
-GitHub Releases page. See the [changelog](CHANGELOG.md) for what changed.
+can change the API and a patch version can't. Versions are published as git tags
+only. See the [changelog](CHANGELOG.md) for what changed.
 
 ## Quick start
 
