@@ -36,6 +36,7 @@ let surveys = try await skyra.getSurveys(traits: ["screen": "checkout"])
 
 The [integration guide](Documentation/Installation.md) explains who does what, each
 step, the web view and errors. Merge rules and the JSON shape are in the [reference](Documentation/Reference.md).
+To integrate without this package, see [DIY](Documentation/DIY.md).
 
 ## Privacy
 

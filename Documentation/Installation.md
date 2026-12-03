@@ -208,8 +208,8 @@ Merge rules and the stored format are in the [reference](Reference.md).
 
 | Error | Meaning |
 | --- | --- |
-| `SkyraError.invalidConfiguration` | A setting is not usable. Traits: at most 49, names of letters, digits, `_` and `-`, values up to 256 characters. |
-| `SkyraError.invalidTraits` | A trait passed to `getSurveys` breaks the same rules, or configured and passed traits together exceed 49. |
+| `SkyraError.invalidConfiguration` | A setting is not usable. Traits: at most 50 traits, `channel` included; names of letters, digits, `_` and `-`; values up to 256 characters. |
+| `SkyraError.invalidTraits` | A trait passed to `getSurveys` breaks the same rules, or configured and passed traits together, with `channel`, exceed 50. |
 | `SkyraError.invalidState` | What was stored or passed in is not readable or has no valid visitor ID. |
 | `SkyraError.storageFailure` | The state could not be read or written. |
 | `SkyraError.requestTooLarge` | The request would exceed the service's 64 KB limit. Send fewer or shorter traits. |
