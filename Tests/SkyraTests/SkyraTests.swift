@@ -42,6 +42,19 @@ final class SkyraTests: XCTestCase {
         XCTAssertEqual(try skyra.sync(widget), state)
     }
 
+    @MainActor
+    func testAnAppCanConfigureOnceAndReachSkyraFromAnywhere() throws {
+        try Skyra.configure(.init(organization: "acme", persistence: .ephemeral))
+        let survey = SkyraSurvey(slug: "acme/feedback", language: "nb")
+
+        XCTAssertEqual(survey.id, "acme/feedback")
+        XCTAssertTrue(try Skyra.shared.widgetConfig(for: survey).contains(#""org":"acme""#))
+        #if canImport(UIKit) && canImport(WebKit)
+        _ = SkyraSurveyView(survey)
+        _ = SkyraSurveyView(nil)
+        #endif
+    }
+
     func testServiceDefaultAndOverride() {
         XCTAssertEqual(SkyraDefaults.decisionOrigin.absoluteString, "https://ingest.skyra.no")
         XCTAssertEqual(

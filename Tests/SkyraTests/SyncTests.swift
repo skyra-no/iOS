@@ -501,7 +501,7 @@ final class SyncTests: XCTestCase {
             "org/feedback": .init(state: .capture, lastSync: now, progress: Data(unsafe.utf8)),
         ]))
         XCTAssertEqual(try sdk.state().surveys["org/feedback"]?.progress, safe)
-        XCTAssertFalse(try sdk.widgetConfig().contains("__proto__"))
+        XCTAssertFalse(try sdk.widgetConfig(for: Fixture.feedback).contains("__proto__"))
     }
 
     func testALaterEntryReplacesProgress() throws {
@@ -630,10 +630,10 @@ final class SyncTests: XCTestCase {
         ] as [String: Any]))
 
         XCTAssertTrue(
-            try sdk.widgetConfig().contains(#""traits":{"channel":"app","plan":"premium"}"#)
+            try sdk.widgetConfig(for: Fixture.feedback)
+                .contains(#""traits":{"channel":"app","plan":"premium"}"#)
         )
-        _ = try await sdk.getSurveys(traits: ["screen": "checkout"])
-        let script = try sdk.widgetConfig()
+        let script = try sdk.widgetConfig(for: Fixture.feedback.asked(with: ["screen": "checkout"]))
 
         XCTAssertTrue(script.contains(#""org":"org""#))
         XCTAssertTrue(
@@ -654,7 +654,7 @@ final class SyncTests: XCTestCase {
                 + "{ postMessage: value => { posted = JSON.stringify(value) } } } } }"
         )
 
-        context.evaluateScript(try sdk.widgetConfig())
+        context.evaluateScript(try sdk.widgetConfig(for: Fixture.feedback))
         XCTAssertNil(context.exception)
         context.evaluateScript("""
         const store = window.SKYRA_CONFIG.store
