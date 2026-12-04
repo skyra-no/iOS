@@ -10,15 +10,43 @@ import UIKit
 ///
 /// The decision names the survey; it does not contain its questions. The Skyra widget loads the
 /// survey, runs its session and sends the answers.
-public struct SkyraSurvey: Equatable, Hashable, Sendable {
+/// Its `id` is the slug, so it works with `.sheet(item:)`. Two surveys are equal when their slug and
+/// language are.
+public struct SkyraSurvey: Hashable, Identifiable, Sendable {
     /// Full survey identifier in `organisation/survey` form.
     public let slug: String
     /// The language the service chose for the survey, such as `nb` or `en`.
     public let language: String
+    /// The traits passed to the `getSurveys(traits:)` call that returned it, so the widget is told
+    /// the same moment.
+    let traits: [String: String]
+
+    public var id: String {
+        slug
+    }
 
     public init(slug: String, language: String) {
+        self.init(slug: slug, language: language, traits: [:])
+    }
+
+    init(slug: String, language: String, traits: [String: String]) {
         self.slug = slug
         self.language = language
+        self.traits = traits
+    }
+
+    /// The same survey, remembering the traits it was asked with.
+    func asked(with traits: [String: String]) -> SkyraSurvey {
+        SkyraSurvey(slug: slug, language: language, traits: traits)
+    }
+
+    public static func == (lhs: SkyraSurvey, rhs: SkyraSurvey) -> Bool {
+        lhs.slug == rhs.slug && lhs.language == rhs.language
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(slug)
+        hasher.combine(language)
     }
 }
 

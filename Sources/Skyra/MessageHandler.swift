@@ -33,11 +33,21 @@ public extension Skyra {
 @MainActor
 final class SkyraMessageHandler: NSObject, WKScriptMessageHandler {
     private let skyra: Skyra
-    private weak var listener: SkyraSurveyListener?
+    private weak var weakListener: SkyraSurveyListener?
+    /// Kept alive by the handler, for a listener nothing else owns.
+    private var ownedListener: SkyraSurveyListener?
+    private var listener: SkyraSurveyListener? {
+        ownedListener ?? weakListener
+    }
 
     init(skyra: Skyra, listener: SkyraSurveyListener?) {
         self.skyra = skyra
-        self.listener = listener
+        weakListener = listener
+    }
+
+    init(skyra: Skyra, owning listener: SkyraSurveyListener) {
+        self.skyra = skyra
+        ownedListener = listener
     }
 
     func userContentController(

@@ -115,6 +115,8 @@ public enum SkyraError: Error, Equatable {
     case decisionHTTPStatus(Int)
     /// The decision service's answer could not be understood.
     case invalidDecisionResponse
+    /// `Skyra.shared` was used before `Skyra.configure(_:storage:)`.
+    case notConfigured
 }
 
 extension SkyraError: LocalizedError {
@@ -134,14 +136,17 @@ extension SkyraError: LocalizedError {
             return "The Skyra decision service answered with HTTP status \(status)."
         case .invalidDecisionResponse:
             return "The Skyra decision service's answer could not be understood."
+        case .notConfigured:
+            return "Skyra.shared was used before Skyra.configure was called."
         }
     }
 }
 
 /// Stores a visitor's survey state, asks Skyra which surveys to show, and merges in what happened.
 ///
-/// Create one instance and keep it. It is safe to use from any thread. It never presents anything:
-/// the app shows each survey itself, usually with the Skyra widget in its own web view.
+/// Set it up once with `Skyra.configure(_:storage:)` and use `Skyra.shared`, or create your own
+/// instance and keep it. It is safe to use from any thread. Show a survey it returns with
+/// `SkyraSurveyView`, or in your own web view with `load(_:into:onFinish:onClose:)`.
 public final class Skyra: @unchecked Sendable {
     /// The version of this package, such as `0.1.0`.
     public static let version = SkyraDefaults.sdkVersion
@@ -151,9 +156,6 @@ public final class Skyra: @unchecked Sendable {
     let configuration: SkyraConfiguration
     let store: StateStore
     private let decide: Decide
-    /// The traits of the latest `getSurveys(traits:)` call, so the widget is told the same.
-    private var momentTraits: [String: String] = [:]
-    private let momentLock = NSLock()
 
     /// Validates the configuration and chooses storage. Makes no request and stores nothing yet.
     /// Pass `storage` to keep the state somewhere other than UserDefaults, such as an app group.
@@ -212,7 +214,6 @@ public final class Skyra: @unchecked Sendable {
             throw SkyraError.invalidTraits
         }
 
-        momentLock.withLock { momentTraits = traits }
         let device = await DecisionDevice.current()
         let timeZone = TimeZone.current.identifier
         let request = DecisionRequest(
@@ -229,7 +230,7 @@ public final class Skyra: @unchecked Sendable {
         )
         let allowed = try await decide(configuration.decisionOrigin, request)
         try Task.checkCancellation()
-        return allowed
+        return allowed.map { $0.asked(with: traits) }
     }
 
     /// The configured traits, then the traits for this moment, then the traits every app request
@@ -246,13 +247,17 @@ public final class Skyra: @unchecked Sendable {
     public static let messageHandlerName = "skyra"
 
     /// JavaScript that sets `window.SKYRA_CONFIG` for the Skyra widget in your own web view. Put it
-    /// in a `<script>` before the widget's script.
+    /// in a `<script>` before the widget's script. Only needed for a page of your own:
+    /// `SkyraSurveyView` and `load(_:into:onFinish:onClose:)` build the page for you.
     ///
-    /// It gives the widget the organisation, the traits the latest `getSurveys(traits:)` call sent,
-    /// and a store filled with this visitor's state. Whatever the widget saves is posted to the script
-    /// message handler named `skyra`; pass each message to `sync(_:)` as `SkyraState(widget:)`.
-    public func widgetConfig() throws -> String {
-        let traits = momentLock.withLock { momentTraits }
+    /// It gives the widget the organisation, the traits `survey` was asked with, and a store filled
+    /// with this visitor's state. Whatever the widget saves is posted to the script message handler
+    /// named `skyra`; register `messageHandler` under that name to store it.
+    public func widgetConfig(for survey: SkyraSurvey) throws -> String {
+        try widgetConfig(traits: survey.traits)
+    }
+
+    private func widgetConfig(traits: [String: String]) throws -> String {
         let config: [String: Any] = [
             "org": configuration.organization,
             "traits": allTraits(traits),
@@ -278,6 +283,68 @@ public final class Skyra: @unchecked Sendable {
           })
         })()
         """
+    }
+
+    /// The whole page `SkyraSurveyView` loads: the survey in the language Skyra chose, the
+    /// widget's configuration, then the widget's script. The page has no background of its own, and
+    /// reports the survey's height so the view can be exactly as tall. It measures the survey
+    /// itself, not the page: the widget sizes some parts from the page's height.
+    func surveyPage(for survey: SkyraSurvey) throws -> String {
+        """
+        <!doctype html>
+        <html lang="\(Self.attribute(survey.language))">
+          <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              html, body { margin: 0; background: transparent; }
+              #skyra {
+                display: flow-root;
+                padding: 12px 16px;
+                /* The widget's close button gets its own row, as in a popup, not over the heading. */
+                --skyra-app-chrome-position: static;
+              }
+              skyra-survey { display: block; }
+            </style>
+            <script>\(try widgetConfig(for: survey))</script>
+            <script src="\(SkyraDefaults.widgetScript.absoluteString)"></script>
+          </head>
+          <body>
+            <div id="skyra"><skyra-survey slug="\(Self.attribute(survey.slug))"></skyra-survey></div>
+            <script>\(Self.heightScript)</script>
+          </body>
+        </html>
+        """
+    }
+
+    /// The script message handler the page reports the survey's height to.
+    static let heightHandlerName = "skyraHeight"
+
+    /// Reports the survey's height in points whenever it changes: 0 until the survey shows.
+    static let heightScript = """
+    (() => {
+      const box = document.getElementById("skyra")
+      const survey = box.firstElementChild
+      let last = -1
+      const report = () => {
+        const height = survey.getBoundingClientRect().height > 0 ? box.getBoundingClientRect().height : 0
+        if (height !== last) {
+          last = height
+          window.webkit.messageHandlers.\(heightHandlerName).postMessage(height)
+        }
+      }
+      const observer = new ResizeObserver(report)
+      observer.observe(box)
+      observer.observe(survey)
+      report()
+    })()
+    """
+
+    /// Text that is safe inside a double-quoted HTML attribute.
+    private static func attribute(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
     }
 
     /// JSON that is safe inside a `<script>` element: nothing in it can end the element or a line.
