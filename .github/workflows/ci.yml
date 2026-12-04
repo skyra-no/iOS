@@ -49,6 +49,25 @@ jobs:
       - name: Test package on macOS
         run: swift test
 
+  ios-build:
+    # The SwiftUI survey view only exists on iOS, so the macOS build never compiles it. The
+    # Xcode 16.0 image has no iOS simulator platform, so this uses the next installed Xcode.
+    name: Build package and tests for iOS
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build package and tests for iOS Simulator
+        run: >-
+          xcodebuild -scheme Skyra
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath DerivedData
+          build-for-testing
+
   package:
     if: github.event_name == 'workflow_dispatch'
     name: Package (Xcode ${{ matrix.xcode }})
