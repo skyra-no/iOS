@@ -24,6 +24,12 @@ extension Skyra {
             name: Self.messageHandlerName
         )
         controller.add(HeightHandler(onHeight: onHeight), name: Self.heightHandlerName)
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(
+            source: Self.heightScript,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        ))
         webView.loadHTMLString(page, baseURL: Self.pageURL)
     }
 
@@ -104,15 +110,44 @@ import SwiftUI
 /// the visitor is done: at once after ×, and 3 seconds after they finish, so a thank-you card can
 /// be read. With no survey, or when Skyra isn't configured, it shows nothing and takes no space.
 /// It uses `Skyra.shared` unless you pass your own instance.
+///
+/// To change how the page looks, pass your own `template`. Start from `defaultTemplate`: the
+/// view fills in `{{lang}}`, `{{config}}` and `{{slug}}`, and still stores, sizes and hides.
 public struct SkyraSurveyView: View {
+    /// The page the view shows by default.
+    public static let defaultTemplate = """
+    <!doctype html>
+    <html lang="{{lang}}">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+          html, body { margin: 0; background: transparent; }
+          body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
+          skyra-survey { display: block; }
+        </style>
+        <script>{{config}}</script>
+        <script src="https://survey.skyra.no/skyra-survey.js"></script>
+      </head>
+      <body>
+        <skyra-survey slug="{{slug}}"></skyra-survey>
+      </body>
+    </html>
+    """
+
     private let survey: SkyraSurvey?
     private let skyra: Skyra?
+    private let template: String
     @State private var height: CGFloat = 0
     @State private var done: String?
 
-    public init(_ survey: SkyraSurvey?, skyra: Skyra? = nil) {
+    public init(
+        _ survey: SkyraSurvey?,
+        skyra: Skyra? = nil,
+        template: String = SkyraSurveyView.defaultTemplate
+    ) {
         self.survey = survey
         self.skyra = skyra
+        self.template = template
     }
 
     public var body: some View {
@@ -120,6 +155,7 @@ public struct SkyraSurveyView: View {
             SurveyWebView(
                 survey: survey,
                 skyra: skyra,
+                template: template,
                 onHeight: { height = $0 },
                 onDone: { done = survey.slug }
             )
@@ -132,6 +168,7 @@ public struct SkyraSurveyView: View {
 private struct SurveyWebView: UIViewRepresentable {
     let survey: SkyraSurvey
     let skyra: Skyra
+    let template: String
     let onHeight: (CGFloat) -> Void
     let onDone: () -> Void
 
@@ -160,7 +197,7 @@ private struct SurveyWebView: UIViewRepresentable {
         }
 
         context.coordinator.loaded = survey.slug
-        guard let page = try? skyra.surveyPage(for: survey) else {
+        guard let page = try? skyra.surveyPage(for: survey, template: template) else {
             // Nothing to show. Hiding after this update keeps SwiftUI from changing state mid-update.
             let done = onDone
             Task { @MainActor in done() }

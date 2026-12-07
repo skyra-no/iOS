@@ -52,6 +52,7 @@ final class SkyraTests: XCTestCase {
         #if canImport(UIKit) && canImport(WebKit)
         _ = SkyraSurveyView(survey)
         _ = SkyraSurveyView(nil)
+        _ = SkyraSurveyView(survey, template: SkyraSurveyView.defaultTemplate)
         #endif
     }
 

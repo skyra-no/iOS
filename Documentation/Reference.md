@@ -21,34 +21,16 @@ on what the visitor has done.
 `getSurveys` returns every survey Skyra allows right now, in Skyra's order. A survey the
 visitor has started always comes first, so show the first one.
 
-## Your own page
+## Your own web view
 
-`SkyraSurveyView` builds the page for you. If you need your own, for example in a web
-view you already have, start from the page `SkyraSurveyView` uses:
+To show a survey in a `WKWebView` you already have, build the page from
+`SkyraSurveyView.defaultTemplate` and register the handler yourself:
 
 ```swift
-let html = """
-    <!doctype html>
-    <html lang="\(survey.language)">
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <style>
-          html, body { margin: 0; background: transparent; }
-          #skyra {
-            display: flow-root;
-            padding: 12px 16px;
-            --skyra-app-chrome-position: static;
-          }
-          skyra-survey { display: block; }
-        </style>
-        <script>\(try skyra.widgetConfig(for: survey))</script>
-        <script src="https://survey.skyra.no/skyra-survey.js"></script>
-      </head>
-      <body>
-        <div id="skyra"><skyra-survey slug="\(survey.slug)"></skyra-survey></div>
-      </body>
-    </html>
-    """
+let html = SkyraSurveyView.defaultTemplate
+    .replacingOccurrences(of: "{{lang}}", with: survey.language)
+    .replacingOccurrences(of: "{{slug}}", with: survey.slug)
+    .replacingOccurrences(of: "{{config}}", with: try skyra.widgetConfig(for: survey))
 
 configuration.userContentController.add(
     skyra.messageHandler(listener: self),
@@ -57,24 +39,12 @@ configuration.userContentController.add(
 webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
 ```
 
-- `<html lang>` shows the survey in the language Skyra chose, which can differ from
-  your configured language.
-- `widgetConfig(for:)` gives the survey your organisation, the traits it was asked with
-  and the visitor's state, and has it report to the app.
-- `--skyra-app-chrome-position: static` gives the close button (×) its own row above
-  the heading.
-- Use an `https` base URL. The host doesn't have to exist; nothing is loaded from it.
-- Register one handler under `Skyra.messageHandlerName`. WebKit raises an exception,
-  and the app crashes, when the same name is registered twice. Remove it with
-  `removeScriptMessageHandler(forName:)` when you're done with the web view.
-
-The handler stores everything the survey reports. Your `SkyraSurveyListener` is told
-when a survey's state changes, on the main thread, after it's stored. Close or hide the
-survey at once on `.rejected`, and about 3 seconds after `.completed`, so a thank-you
-card can be read. Use `skyra.messageHandler` instead if you don't need to be told.
-
-Unlike `SkyraSurveyView`, this page doesn't size the web view to the survey. Give the
-web view a height, or show it full screen.
+- Use an `https` base URL. The host doesn't have to exist.
+- Register one handler under `Skyra.messageHandlerName`; registering the name twice
+  crashes the app. Remove it when you're done with the web view.
+- Your `SkyraSurveyListener` is told each change after it's stored. Close the survey at
+  once on `.rejected`, and about 3 seconds after `.completed`.
+- The web view isn't sized to the survey. Give it a height.
 
 ## Merge rules
 

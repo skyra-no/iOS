@@ -285,55 +285,38 @@ public final class Skyra: @unchecked Sendable {
         """
     }
 
-    /// The whole page `SkyraSurveyView` loads: the survey in the language Skyra chose, the
-    /// widget's configuration, then the widget's script. The page has no background of its own, and
-    /// reports the survey's height so the view can be exactly as tall. It measures the survey
-    /// itself, not the page: the widget sizes some parts from the page's height.
-    func surveyPage(for survey: SkyraSurvey) throws -> String {
-        """
-        <!doctype html>
-        <html lang="\(Self.attribute(survey.language))">
-          <head>
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <style>
-              html, body { margin: 0; background: transparent; }
-              #skyra {
-                display: flow-root;
-                padding: 12px 16px;
-                /* The widget's close button gets its own row, as in a popup, not over the heading. */
-                --skyra-app-chrome-position: static;
-              }
-              skyra-survey { display: block; }
-            </style>
-            <script>\(try widgetConfig(for: survey))</script>
-            <script src="\(SkyraDefaults.widgetScript.absoluteString)"></script>
-          </head>
-          <body>
-            <div id="skyra"><skyra-survey slug="\(Self.attribute(survey.slug))"></skyra-survey></div>
-            <script>\(Self.heightScript)</script>
-          </body>
-        </html>
-        """
+    /// `template` with `{{lang}}`, `{{slug}}` and `{{config}}` filled in for `survey`. The config is
+    /// filled in last, so nothing stored in it is read as a placeholder.
+    func surveyPage(for survey: SkyraSurvey, template: String) throws -> String {
+        template
+            .replacingOccurrences(of: "{{lang}}", with: Self.attribute(survey.language))
+            .replacingOccurrences(of: "{{slug}}", with: Self.attribute(survey.slug))
+            .replacingOccurrences(of: "{{config}}", with: try widgetConfig(for: survey))
     }
 
     /// The script message handler the page reports the survey's height to.
     static let heightHandlerName = "skyraHeight"
 
-    /// Reports the survey's height in points whenever it changes: 0 until the survey shows.
+    /// Reports the page's height in points whenever it changes: 0 until the survey shows. It
+    /// measures the body, not the window, because the widget sizes some parts from the window.
     static let heightScript = """
     (() => {
-      const box = document.getElementById("skyra")
-      const survey = box.firstElementChild
+      const body = document.body
+      const survey = document.querySelector("skyra-survey")
+      if (!body || !survey) return
       let last = -1
       const report = () => {
-        const height = survey.getBoundingClientRect().height > 0 ? box.getBoundingClientRect().height : 0
+        const style = getComputedStyle(body)
+        const height = survey.getBoundingClientRect().height > 0
+          ? body.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom)
+          : 0
         if (height !== last) {
           last = height
           window.webkit.messageHandlers.\(heightHandlerName).postMessage(height)
         }
       }
       const observer = new ResizeObserver(report)
-      observer.observe(box)
+      observer.observe(body)
       observer.observe(survey)
       report()
     })()
