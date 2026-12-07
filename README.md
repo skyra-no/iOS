@@ -1,21 +1,22 @@
 # Skyra iOS SDK
 
 Shows Skyra surveys in an iOS app. The SDK keeps the visitor's survey state on the
-device, asks Skyra which surveys to show, and stores what the visitor did with them.
-Surveys are shown by the Skyra widget in your own web view. Beta, iOS only.
+device, asks Skyra which survey to show, and shows it as part of your SwiftUI page.
+Beta, iOS only.
 
 ## Requirements
 
 - iOS 15+ and Xcode 16.0+. The package compiles in Swift 5 language mode; your app can
   use Swift 5 or Swift 6.
-- No dependencies. The package bundles a privacy manifest.
+- No dependencies. The package bundles a privacy manifest. It adds about 110 KB to
+  your app's download.
 - App surveys switched on for your organisation by Skyra, and an app survey in the
   dashboard. See [what you need](Documentation/Installation.md#what-you-need).
 
 ## Install
 
 Add `https://github.com/skyra-no/iOS` in Xcode with **Up to Next Minor Version** from
-`0.2.0`, and add the **Skyra** product to your app target. Until 1.0, a minor version
+`0.3.0`, and add the **Skyra** product to your app target. Until 1.0, a minor version
 can change the API and a patch version can't. Versions are published as git tags
 only. See the [changelog](CHANGELOG.md) for what changed.
 
@@ -24,19 +25,26 @@ only. See the [changelog](CHANGELOG.md) for what changed.
 ```swift
 import Skyra
 
-// Create one instance and keep it.
-let skyra = try Skyra(configuration: .init(organization: "acme", language: "nb"))
+// Once, in your App struct's init.
+try? Skyra.configure(SkyraConfiguration(organization: "acme", language: "nb"))
 
-// Ask when the screen or a trait changes.
-let surveys = try await skyra.getSurveys(traits: ["screen": "checkout"])
+// Where a survey may show: ask with traits, then place the view in your page.
+@State private var survey: SkyraSurvey?
 
-// Show surveys.first in a web view: a page with skyra.widgetConfig() and
-// <skyra-survey>, and skyra.messageHandler to store what the survey reports.
+SkyraSurveyView(survey)
+    .task {
+        survey = try? await Skyra.shared.getSurveys(traits: ["screen": "product"]).first
+    }
 ```
 
-The [integration guide](Documentation/Installation.md) explains who does what, each
-step, the web view and errors. Merge rules and the JSON shape are in the [reference](Documentation/Reference.md).
-To integrate without this package, see [DIY](Documentation/DIY.md).
+The view shows nothing when there's no survey, is as tall as the survey when there is
+one, and hides itself when the visitor is done. Who sees which survey, and how often,
+is set in the Skyra dashboard.
+
+The [integration guide](Documentation/Installation.md) explains each step, where to
+ask, and errors. Your own instance, your own page, merge rules and the JSON shape are in
+the [reference](Documentation/Reference.md). To integrate without this package, see
+[DIY](Documentation/DIY.md).
 
 ## Privacy
 

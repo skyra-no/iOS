@@ -255,16 +255,27 @@ Skyra returned, the Skyra Store script from part 2, and the widget's script:
 <html lang="nb">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      html, body { margin: 0; background: transparent; }
+      #skyra {
+        display: flow-root;
+        padding: 12px 16px;
+        --skyra-app-chrome-position: static;
+      }
+      skyra-survey { display: block; }
+    </style>
     <script>/* the Skyra Store script from part 2 */</script>
     <script src="https://survey.skyra.no/skyra-survey.js"></script>
   </head>
   <body>
-    <skyra-survey slug="acme/checkout"></skyra-survey>
+    <div id="skyra"><skyra-survey slug="acme/checkout"></skyra-survey></div>
   </body>
 </html>
 ```
 
 - Set `<html lang>` to the survey's `language` from the answer.
+- `--skyra-app-chrome-position: static` gives the close button (×) its own row above
+  the heading.
 - Load the page with an `https` base URL. The host doesn't have to exist; nothing is
   loaded from it.
 - Build the page each time you show a survey, so it holds the store as it is right then.

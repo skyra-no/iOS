@@ -51,9 +51,10 @@ anything Skyra has already received.
 
 ## The web view
 
-`widgetConfig()` puts the visitor ID, the traits and the stored state into your page,
-where any script on the page can read them. The widget posts what it saves to the
-app, which passes it to `sync`; the SDK reads no cookies or web storage itself. The
+`SkyraSurveyView`, or `widgetConfig(for:)` on a page of your own, puts the visitor ID,
+the traits and the stored state into the page, where any script on the page can read
+them. The widget posts what it saves to the app, which passes it to `sync`; the SDK
+reads no cookies or web storage itself. The
 widget and the app then share one visitor ID, so Skyra sees the visitor's web view
 and app activity as one visitor.
 
