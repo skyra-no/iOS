@@ -32,6 +32,7 @@ try? Skyra.configure(SkyraConfiguration(organization: "acme", language: "nb"))
 @State private var survey: SkyraSurvey?
 
 SkyraSurveyView(survey)
+    .padding(.horizontal)
     .task {
         survey = try? await Skyra.shared.getSurveys(traits: ["screen": "product"]).first
     }

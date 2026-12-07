@@ -52,7 +52,6 @@ final class SkyraTests: XCTestCase {
         #if canImport(UIKit) && canImport(WebKit)
         _ = SkyraSurveyView(survey)
         _ = SkyraSurveyView(nil)
-        _ = SkyraSurveyView(survey, css: "body { padding: 24px; }")
         _ = SkyraSurveyView(survey, onDone: { (state: SkyraState.Status?) in _ = state })
         _ = try Skyra.shared.page(for: survey, template: Skyra.defaultTemplate)
         #endif

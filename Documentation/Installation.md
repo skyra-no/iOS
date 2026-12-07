@@ -112,6 +112,7 @@ struct ProductPage: View {
         ScrollView {
             ProductDetails()
             SkyraSurveyView(survey)
+                .padding(.horizontal)
             SimilarProducts()
         }
         .task {
@@ -140,16 +141,14 @@ analytics:
 You can also ask in a view model or router, and show `SkyraSurveyView(model.survey)` in
 the page.
 
-### Change how it looks
+### Layout and look
 
-Pass CSS. It's added after the page's own style, so yours wins:
+Lay the view out like any other SwiftUI view: `.padding()`, `.frame()` and
+`.background()` work as usual. It has no padding or background of its own. In a
+`.frame(maxHeight:)` or a sheet smaller than the survey, it scrolls inside.
 
-```swift
-SkyraSurveyView(survey, css: "body { padding: 24px; }")
-```
-
-The page has 12/16 points of padding and no background. To change the HTML itself, see
-[advanced use](Advanced.md#your-own-web-view).
+The survey's own colours and fonts are set in the Skyra dashboard. To change the
+page's HTML, see [advanced use](Advanced.md#your-own-web-view).
 
 ## What the SDK remembers
 

@@ -123,13 +123,11 @@ import SwiftUI
 ///         SkyraSurveyView(survey, onDone: { _ in self.survey = nil })
 ///     }
 ///
-/// To change how it looks, pass `css`. It's added after the page's own style, so yours wins:
-///
-///     SkyraSurveyView(survey, css: "body { padding: 24px; }")
+/// The view has no padding or background of its own. Lay it out like any other view, for example
+/// with `.padding()`; the survey's own look is set in the Skyra dashboard.
 public struct SkyraSurveyView: View {
     private let survey: SkyraSurvey?
     private let skyra: Skyra?
-    private let css: String
     private let onDone: ((SkyraState.Status?) -> Void)?
     @State private var height: CGFloat = 0
     /// The answer whose survey is done. A new answer for the same survey shows it again.
@@ -141,12 +139,10 @@ public struct SkyraSurveyView: View {
     public init(
         _ survey: SkyraSurvey?,
         skyra: Skyra? = nil,
-        css: String = "",
         onDone: ((SkyraState.Status?) -> Void)? = nil
     ) {
         self.survey = survey
         self.skyra = skyra
-        self.css = css
         self.onDone = onDone
     }
 
@@ -155,7 +151,6 @@ public struct SkyraSurveyView: View {
             SurveyWebView(
                 survey: survey,
                 skyra: skyra ?? Skyra.shared,
-                css: css,
                 onHeight: { height = $0 },
                 onDone: { finish(survey, $0) }
             )
@@ -204,7 +199,6 @@ private final class SurveyWebKitView: WKWebView {
 private struct SurveyWebView: UIViewRepresentable {
     let survey: SkyraSurvey
     let skyra: Skyra
-    let css: String
     let onHeight: (CGFloat) -> Void
     /// The visitor's last state, or nil when there was nothing to show.
     let onDone: (SkyraState.Status?) -> Void
@@ -234,7 +228,7 @@ private struct SurveyWebView: UIViewRepresentable {
         }
 
         context.coordinator.loaded = survey.slug
-        guard let page = try? skyra.page(for: survey, css: css) else {
+        guard let page = try? skyra.page(for: survey) else {
             // Nothing to show. Hiding after this update keeps SwiftUI from changing state mid-update.
             let done = onDone
             Task { @MainActor in done(nil) }

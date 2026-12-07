@@ -146,7 +146,7 @@ extension SkyraError: LocalizedError {
 ///
 /// Set it up once with `Skyra.configure(_:storage:)` and use `Skyra.shared`, or create your own
 /// instance and keep it. It is safe to use from any thread. Show a survey it returns with
-/// `SkyraSurveyView`, or in your own web view with `page(for:template:css:)` and `messageHandler`.
+/// `SkyraSurveyView`, or in your own web view with `page(for:template:)` and `messageHandler`.
 public final class Skyra: @unchecked Sendable {
     /// The version of this package, such as `0.1.0`.
     public static let version = SkyraDefaults.sdkVersion
@@ -272,7 +272,7 @@ public final class Skyra: @unchecked Sendable {
 
     /// JavaScript that sets `window.SKYRA_CONFIG` for the Skyra widget in your own web view. Put it
     /// in a `<script>` before the widget's script. Only needed for HTML of your own:
-    /// `SkyraSurveyView` and `page(for:template:css:)` build the page for you.
+    /// `SkyraSurveyView` and `page(for:template:)` build the page for you.
     ///
     /// It gives the widget the organisation, the traits `survey` was asked with, and a store filled
     /// with this visitor's state. Whatever the widget saves is posted to the script message handler
@@ -312,8 +312,9 @@ public final class Skyra: @unchecked Sendable {
         """
     }
 
-    /// The page `SkyraSurveyView` shows. `page(for:template:css:)` fills in `{{lang}}`, `{{css}}`,
-    /// `{{config}}` and `{{slug}}`.
+    /// The page `SkyraSurveyView` shows. `page(for:template:)` fills in `{{lang}}`, `{{config}}` and
+    /// `{{slug}}`. It only holds the survey: the survey's look comes from the dashboard, and the
+    /// layout around it from your SwiftUI view.
     ///
     /// Advanced: for your own web view. See Documentation/Advanced.md.
     public static let defaultTemplate = """
@@ -323,10 +324,9 @@ public final class Skyra: @unchecked Sendable {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <style>
           html, body { margin: 0; background: transparent; }
-          body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
+          body { display: flow-root; --skyra-app-chrome-position: static; }
           skyra-survey { display: block; }
         </style>
-        <style>{{css}}</style>
         <script>{{config}}</script>
         <script src="https://survey.skyra.no/skyra-survey.js"></script>
       </head>
@@ -336,25 +336,19 @@ public final class Skyra: @unchecked Sendable {
     </html>
     """
 
-    /// The page for `survey`, as `SkyraSurveyView` shows it: `template` with `{{lang}}`, `{{slug}}`,
-    /// `{{css}}` and `{{config}}` filled in. Load it in your own web view, with `messageHandler`
-    /// registered, to show the survey yourself. `css` is added after the page's own style. The
-    /// config is filled in last, so nothing stored in it is read as a placeholder.
+    /// The page for `survey`, as `SkyraSurveyView` shows it: `template` with `{{lang}}`, `{{slug}}`
+    /// and `{{config}}` filled in. Load it in your own web view, with `messageHandler` registered,
+    /// to show the survey yourself. The config is filled in last, so nothing stored in it is read
+    /// as a placeholder.
     ///
     /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     public func page(
         for survey: SkyraSurvey,
-        template: String = Skyra.defaultTemplate,
-        css: String = ""
+        template: String = Skyra.defaultTemplate
     ) throws -> String {
         template
             .replacingOccurrences(of: "{{lang}}", with: Self.attribute(survey.language))
             .replacingOccurrences(of: "{{slug}}", with: Self.attribute(survey.slug))
-            // Nothing in it can end the style element.
-            .replacingOccurrences(
-                of: "{{css}}",
-                with: css.replacingOccurrences(of: "</", with: "<\\/")
-            )
             .replacingOccurrences(of: "{{config}}", with: try widgetConfig(for: survey))
     }
 

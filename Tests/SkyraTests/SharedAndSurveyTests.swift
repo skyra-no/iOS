@@ -106,18 +106,13 @@ final class SurveyMomentTests: XCTestCase {
         XCTAssertTrue(page.hasSuffix(#"</script><b slug="org/feedback">"#))
     }
 
-    func testTheDefaultPageAddsTheAppsCSSAfterItsOwnStyle() throws {
+    func testTheDefaultPageHoldsTheSurveyWithNoStyleOfItsOwn() throws {
         let sdk = try Fixture.sdk()
-        let page = try sdk.page(
-            for: SkyraSurvey(slug: "org/feedback", language: "nb"),
-            css: "body { padding: 24px; } </style><script>"
-        )
+        let page = try sdk.page(for: SkyraSurvey(slug: "org/feedback", language: "nb"))
 
-        let own = try XCTUnwrap(page.range(of: "padding: 12px 16px"))
-        let app = try XCTUnwrap(page.range(of: "body { padding: 24px; }"))
-        XCTAssertLessThan(own.lowerBound, app.lowerBound)
-        XCTAssertFalse(page.contains("</style><script>"), "CSS can't end the style element")
+        XCTAssertTrue(page.contains(#"<html lang="nb">"#))
         XCTAssertTrue(page.contains(#"<skyra-survey slug="org/feedback">"#))
+        XCTAssertFalse(page.contains("padding"), "Layout is the app's, in SwiftUI")
         XCTAssertFalse(page.contains("{{"))
     }
 
