@@ -146,7 +146,7 @@ extension SkyraError: LocalizedError {
 ///
 /// Set it up once with `Skyra.configure(_:storage:)` and use `Skyra.shared`, or create your own
 /// instance and keep it. It is safe to use from any thread. Show a survey it returns with
-/// `SkyraSurveyView`, or in your own web view with `load(_:into:onFinish:onClose:)`.
+/// `SkyraSurveyView`, or in your own web view with `page(for:template:css:)` and `messageHandler`.
 public final class Skyra: @unchecked Sendable {
     /// The version of this package, such as `0.1.0`.
     public static let version = SkyraDefaults.sdkVersion
@@ -217,13 +217,15 @@ public final class Skyra: @unchecked Sendable {
     /// Asks the decision service which surveys this visitor may see in the app right now.
     ///
     /// Returns the surveys the decision service allows, in its order. The service decides, using the
-    /// stored state sent with the request. An empty list means there is nothing to show. The app chooses where and when each one shows.
+    /// stored state sent with the request. Show the first; an empty list means there is nothing to
+    /// show. The app chooses where each one shows.
     ///
     /// Pass the traits that describe this moment, such as `["screen": "checkout"]`. They are added to the
     /// configured traits and win when both name the same trait. Call this when the screen or a trait
     /// changes, not in a loop. The request gives up after 1.5 seconds and is never retried.
     ///
-    /// Nothing is recorded about the returned surveys. Store what the visitor does with `sync(_:)`.
+    /// Nothing is recorded about the returned surveys. `SkyraSurveyView` stores what the visitor
+    /// does with one as it happens.
     public func getSurveys(traits: [String: String] = [:]) async throws -> [SkyraSurvey] {
         try requireConfigured()
         try Task.checkCancellation()
@@ -269,8 +271,8 @@ public final class Skyra: @unchecked Sendable {
     public static let messageHandlerName = "skyra"
 
     /// JavaScript that sets `window.SKYRA_CONFIG` for the Skyra widget in your own web view. Put it
-    /// in a `<script>` before the widget's script. Only needed for a page of your own:
-    /// `SkyraSurveyView` and `load(_:into:onFinish:onClose:)` build the page for you.
+    /// in a `<script>` before the widget's script. Only needed for HTML of your own:
+    /// `SkyraSurveyView` and `page(for:template:css:)` build the page for you.
     ///
     /// It gives the widget the organisation, the traits `survey` was asked with, and a store filled
     /// with this visitor's state. Whatever the widget saves is posted to the script message handler
