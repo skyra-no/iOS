@@ -174,6 +174,7 @@ passes everything it writes on to the app. This script goes on the page, before 
     window.SKYRA_CONFIG = {
       org: "acme",
       traits: { "screen": "checkout", "channel": "app" },
+      rendererVariant: "classic",
       store: {
         state: {
           read: () => saved.state,
@@ -193,6 +194,8 @@ passes everything it writes on to the app. This script goes on the page, before 
 
 Use the same traits as in the request. With `channel` set to `app`, the widget shows app
 surveys only.
+
+`rendererVariant: "classic"` keeps scales in a row on a phone.
 
 Leave `state.clear()` empty, as above, so the visitor's history survives if a script on
 the page clears the widget's storage.
@@ -257,7 +260,7 @@ Skyra returned, the Skyra Store script from part 2, and the widget's script:
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
       html, body { margin: 0; background: transparent; }
-      body { display: flow-root; --skyra-app-chrome-position: static; }
+      body { display: flow-root; }
       skyra-survey { display: block; }
     </style>
     <script>/* the Skyra Store script from part 2 */</script>
@@ -270,8 +273,6 @@ Skyra returned, the Skyra Store script from part 2, and the widget's script:
 ```
 
 - Set `<html lang>` to the survey's `language` from the answer.
-- `--skyra-app-chrome-position: static` gives the close button (×) its own row above
-  the heading.
 - Load the page with an `https` base URL. The host doesn't have to exist; nothing is
   loaded from it.
 - Build the page each time you show a survey, so it holds the store as it is right then.

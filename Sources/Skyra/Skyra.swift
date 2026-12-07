@@ -288,6 +288,8 @@ public final class Skyra: @unchecked Sendable {
         let config: [String: Any] = [
             "org": configuration.organization,
             "traits": allTraits(traits),
+            // The classic renderer keeps scales in a row on a phone; the beta renderer stacks them.
+            "rendererVariant": "classic",
         ]
         let handler = "window.webkit.messageHandlers.\(Self.messageHandlerName)"
         return """
@@ -324,7 +326,7 @@ public final class Skyra: @unchecked Sendable {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <style>
           html, body { margin: 0; background: transparent; }
-          body { display: flow-root; --skyra-app-chrome-position: static; }
+          body { display: flow-root; }
           skyra-survey { display: block; }
         </style>
         <script>{{config}}</script>
