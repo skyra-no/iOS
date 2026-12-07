@@ -5,7 +5,7 @@ import XCTest
 
 /// Everything here must compile and run with only what the package exports.
 final class SkyraTests: XCTestCase {
-    func testAnAppCanUseTheWholeToolkitThroughThePublicAPI() throws {
+    func testAnAppCanUseTheAdvancedAPIThroughThePublicModule() throws {
         let skyra = try Skyra(
             configuration: .init(
                 organization: "acme",
