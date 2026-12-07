@@ -131,35 +131,14 @@ the page.
 
 ### Change how it looks
 
-The view shows this page, filling in `{{lang}}`, `{{config}}` and `{{slug}}`:
-
-```html
-<!doctype html>
-<html lang="{{lang}}">
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>
-      html, body { margin: 0; background: transparent; }
-      body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
-      skyra-survey { display: block; }
-    </style>
-    <script>{{config}}</script>
-    <script src="https://survey.skyra.no/skyra-survey.js"></script>
-  </head>
-  <body>
-    <skyra-survey slug="{{slug}}"></skyra-survey>
-  </body>
-</html>
-```
-
-To change it, copy it, edit the HTML or CSS, and pass it in:
+Pass CSS. It's added after the page's own style, so yours wins:
 
 ```swift
-SkyraSurveyView(survey, template: myTemplate)
+SkyraSurveyView(survey, css: "body { padding: 24px; }")
 ```
 
-Keep the three placeholders and the widget's script. The page is available as
-`SkyraSurveyView.defaultTemplate`.
+The page has 12/16 points of padding and no background. To change the HTML itself, see
+[advanced use](Advanced.md#your-own-web-view).
 
 ## What the SDK remembers
 

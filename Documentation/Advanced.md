@@ -6,11 +6,11 @@ view or storage.
 
 ## Your own web view
 
-To show a survey in a `WKWebView` you already have, build the same page
-`SkyraSurveyView` shows, or pass your own template, and register the handler yourself:
+To show a survey in a `WKWebView` you already have, or with HTML of your own, build the
+page and register the handler yourself:
 
 ```swift
-let html = try skyra.page(for: survey, template: SkyraSurveyView.defaultTemplate)
+let html = try skyra.page(for: survey)
 
 configuration.userContentController.add(
     skyra.messageHandler(listener: self),
@@ -19,6 +19,9 @@ configuration.userContentController.add(
 webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
 ```
 
+- `page(for:)` builds the page `SkyraSurveyView` shows, from `Skyra.defaultTemplate`.
+  For different HTML, pass `template:` with `{{lang}}`, `{{config}}` and `{{slug}}`. You
+  then own that page, and changes to ours won't reach it.
 - Use an `https` base URL. The host doesn't have to exist.
 - Register one handler under `Skyra.messageHandlerName`; registering the name twice
   crashes the app. Remove it when you're done with the web view.
