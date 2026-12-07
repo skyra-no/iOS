@@ -124,7 +124,17 @@ struct ProductPage: View {
 The view shows the survey where you place it, and nothing when there's none. It hides
 itself when the visitor is done.
 
-It also works in a sheet: `.sheet(item: $survey) { SkyraSurveyView($0) }`.
+`onDone` tells you when that happens, with `.completed` or `.rejected`. Use it to close a
+sheet, or for your own analytics:
+
+```swift
+.sheet(item: $survey) { survey in
+    SkyraSurveyView(survey, onDone: { state in
+        self.survey = nil
+        analytics.log("survey \(state)")
+    })
+}
+```
 
 You can also ask in a view model or router, and show `SkyraSurveyView(model.survey)` in
 the page.
@@ -167,7 +177,7 @@ such as `surveys: "off"` and exclude it with an audience rule on each survey.
 
 | Error | Meaning |
 | --- | --- |
-| `SkyraError.notConfigured` | `Skyra.shared` was used before `Skyra.configure`. |
+| `SkyraError.notConfigured` | `Skyra.shared` was used before `Skyra.configure`. `SkyraSurveyView` shows nothing. |
 | `SkyraError.invalidConfiguration` | A setting is not usable. Traits: at most 50 traits, `channel` included; names of letters, digits, `_` and `-`; values up to 256 characters. |
 | `SkyraError.invalidTraits` | A trait passed to `getSurveys` breaks the same rules, or configured and passed traits together, with `channel`, exceed 50. |
 | `SkyraError.invalidState` | What was stored is not readable or has no valid visitor ID. |

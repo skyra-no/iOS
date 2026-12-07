@@ -15,15 +15,10 @@ public extension Skyra {
         SharedInstance.current = try Skyra(configuration: configuration, storage: storage)
     }
 
-    /// The instance set up by `configure(_:storage:)`. Throws `SkyraError.notConfigured` until then.
+    /// The instance set up by `configure(_:storage:)`. Until then, every call on it throws
+    /// `SkyraError.notConfigured`, and `SkyraSurveyView` shows nothing.
     static var shared: Skyra {
-        get throws {
-            guard let skyra = SharedInstance.current else {
-                throw SkyraError.notConfigured
-            }
-
-            return skyra
-        }
+        SharedInstance.current ?? SharedInstance.unconfigured
     }
 }
 
@@ -35,6 +30,9 @@ enum SharedInstance {
     private final class Box: @unchecked Sendable {
         var skyra: Skyra?
     }
+
+    /// Stands in for `Skyra.shared` before `configure`. Stores nothing and asks nothing.
+    static let unconfigured = Skyra(unconfigured: ())
 
     static var current: Skyra? {
         get { lock.withLock { box.skyra } }

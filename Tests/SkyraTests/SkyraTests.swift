@@ -53,6 +53,7 @@ final class SkyraTests: XCTestCase {
         _ = SkyraSurveyView(survey)
         _ = SkyraSurveyView(nil)
         _ = SkyraSurveyView(survey, css: "body { padding: 24px; }")
+        _ = SkyraSurveyView(survey, onDone: { _ in })
         _ = try Skyra.shared.page(for: survey, template: Skyra.defaultTemplate)
         #endif
     }

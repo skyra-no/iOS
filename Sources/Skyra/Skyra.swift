@@ -115,7 +115,7 @@ public enum SkyraError: Error, Equatable {
     case decisionHTTPStatus(Int)
     /// The decision service's answer could not be understood.
     case invalidDecisionResponse
-    /// `Skyra.shared` was used before `Skyra.configure(_:storage:)`.
+    /// `Skyra.shared` was used before `Skyra.configure(_:storage:)` was called.
     case notConfigured
 }
 
@@ -156,6 +156,8 @@ public final class Skyra: @unchecked Sendable {
     let configuration: SkyraConfiguration
     let store: StateStore
     private let decide: Decide
+    /// False only for the stand-in `Skyra.shared` returns before `configure`.
+    private let isConfigured: Bool
 
     /// Validates the configuration and chooses storage. Makes no request and stores nothing yet.
     /// Pass `storage` to keep the state somewhere other than UserDefaults, such as an app group.
@@ -181,6 +183,7 @@ public final class Skyra: @unchecked Sendable {
         try configuration.validate()
         self.configuration = configuration
         self.decide = decide
+        isConfigured = true
         let selected = storage ??
             (configuration.persistence == .persistent ? SkyraUserDefaultsStorage() as SkyraStorage :
                 SkyraMemoryStorage())
@@ -189,6 +192,24 @@ public final class Skyra: @unchecked Sendable {
             organization: configuration.organization,
             clock: clock
         )
+    }
+
+    /// The stand-in for `Skyra.shared` before `configure`: every call throws `notConfigured`.
+    init(unconfigured: Void) {
+        configuration = SkyraConfiguration(organization: "unconfigured", persistence: .ephemeral)
+        decide = { _, _ in throw SkyraError.notConfigured }
+        isConfigured = false
+        store = StateStore(
+            storage: SkyraMemoryStorage(),
+            organization: configuration.organization,
+            clock: Clock.nowMilliseconds
+        )
+    }
+
+    private func requireConfigured() throws {
+        guard isConfigured else {
+            throw SkyraError.notConfigured
+        }
     }
 
     // MARK: Decision
@@ -204,6 +225,7 @@ public final class Skyra: @unchecked Sendable {
     ///
     /// Nothing is recorded about the returned surveys. Store what the visitor does with `sync(_:)`.
     public func getSurveys(traits: [String: String] = [:]) async throws -> [SkyraSurvey] {
+        try requireConfigured()
         try Task.checkCancellation()
         guard SkyraConfiguration.areValid(traits) else {
             throw SkyraError.invalidTraits
@@ -260,6 +282,7 @@ public final class Skyra: @unchecked Sendable {
     }
 
     private func widgetConfig(traits: [String: String]) throws -> String {
+        try requireConfigured()
         let config: [String: Any] = [
             "org": configuration.organization,
             "traits": allTraits(traits),
@@ -385,7 +408,8 @@ public final class Skyra: @unchecked Sendable {
     ///
     /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     public func state() throws -> SkyraState {
-        try store.snapshot()
+        try requireConfigured()
+        return try store.snapshot()
     }
 
     /// Merges a copy of the visitor's state into this device's copy, stores the result, and returns it.
@@ -405,6 +429,7 @@ public final class Skyra: @unchecked Sendable {
     /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     @discardableResult
     public func sync(_ state: SkyraState) throws -> SkyraState {
+        try requireConfigured()
         guard Identifiers.isValidVisitorID(state.visitorId) else {
             throw SkyraError.invalidState
         }

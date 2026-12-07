@@ -13,7 +13,7 @@ extension Skyra {
         page: String,
         completedDelay: TimeInterval,
         onHeight: @escaping (CGFloat) -> Void,
-        onDone: @escaping () -> Void
+        onDone: @escaping (SkyraState.Status) -> Void
     ) {
         let closer = SurveyCloser(slug: survey.slug, completedDelay: completedDelay, onDone: onDone)
         let controller = webView.configuration.userContentController
@@ -46,10 +46,14 @@ extension Skyra {
 final class SurveyCloser: SkyraSurveyListener {
     private let slug: String
     private let completedDelay: TimeInterval
-    private let onDone: () -> Void
+    private let onDone: (SkyraState.Status) -> Void
     private var finished = false
 
-    init(slug: String, completedDelay: TimeInterval, onDone: @escaping () -> Void) {
+    init(
+        slug: String,
+        completedDelay: TimeInterval,
+        onDone: @escaping (SkyraState.Status) -> Void
+    ) {
         self.slug = slug
         self.completedDelay = completedDelay
         self.onDone = onDone
@@ -62,13 +66,13 @@ final class SurveyCloser: SkyraSurveyListener {
 
         finished = true
         if state == .rejected {
-            onDone()
+            onDone(state)
         } else {
             // Held weakly: when the web view loads another survey, this one is no longer reported.
             let delay = UInt64(completedDelay * 1_000_000_000)
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: delay)
-                self?.onDone()
+                self?.onDone(state)
             }
         }
     }
@@ -111,6 +115,13 @@ import SwiftUI
 /// be read. With no survey, or when Skyra isn't configured, it shows nothing and takes no space.
 /// It uses `Skyra.shared` unless you pass your own instance.
 ///
+/// `onDone` is told `.completed` or `.rejected` when the view hides itself. Use it to close a
+/// sheet the survey is in, or for your own analytics:
+///
+///     .sheet(item: $survey) { survey in
+///         SkyraSurveyView(survey, onDone: { _ in self.survey = nil })
+///     }
+///
 /// To change how it looks, pass `css`. It's added after the page's own style, so yours wins:
 ///
 ///     SkyraSurveyView(survey, css: "body { padding: 24px; }")
@@ -118,27 +129,35 @@ public struct SkyraSurveyView: View {
     private let survey: SkyraSurvey?
     private let skyra: Skyra?
     private let css: String
+    private let onDone: ((SkyraState.Status) -> Void)?
     @State private var height: CGFloat = 0
     @State private var done: String?
 
     public init(
         _ survey: SkyraSurvey?,
         skyra: Skyra? = nil,
-        css: String = ""
+        css: String = "",
+        onDone: ((SkyraState.Status) -> Void)? = nil
     ) {
         self.survey = survey
         self.skyra = skyra
         self.css = css
+        self.onDone = onDone
     }
 
     public var body: some View {
-        if let survey, done != survey.slug, let skyra = skyra ?? (try? Skyra.shared) {
+        if let survey, done != survey.slug {
             SurveyWebView(
                 survey: survey,
-                skyra: skyra,
+                skyra: skyra ?? Skyra.shared,
                 css: css,
                 onHeight: { height = $0 },
-                onDone: { done = survey.slug }
+                onDone: { state in
+                    done = survey.slug
+                    if let state {
+                        onDone?(state)
+                    }
+                }
             )
             // At least 1 point, so the widget sees itself on screen before it has measured.
             .frame(height: max(height, 1))
@@ -151,7 +170,8 @@ private struct SurveyWebView: UIViewRepresentable {
     let skyra: Skyra
     let css: String
     let onHeight: (CGFloat) -> Void
-    let onDone: () -> Void
+    /// The visitor's last state, or nil when there was nothing to show.
+    let onDone: (SkyraState.Status?) -> Void
 
     /// The survey the web view shows, so a new one is loaded only when it changes.
     final class Coordinator {
@@ -181,7 +201,7 @@ private struct SurveyWebView: UIViewRepresentable {
         guard let page = try? skyra.page(for: survey, css: css) else {
             // Nothing to show. Hiding after this update keeps SwiftUI from changing state mid-update.
             let done = onDone
-            Task { @MainActor in done() }
+            Task { @MainActor in done(nil) }
             return
         }
 
@@ -191,7 +211,7 @@ private struct SurveyWebView: UIViewRepresentable {
             page: page,
             completedDelay: 3,
             onHeight: onHeight,
-            onDone: onDone
+            onDone: { onDone($0) }
         )
     }
 }
