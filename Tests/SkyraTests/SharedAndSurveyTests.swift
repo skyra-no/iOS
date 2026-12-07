@@ -113,6 +113,10 @@ final class SurveyMomentTests: XCTestCase {
         XCTAssertTrue(page.contains(#"<html lang="nb">"#))
         XCTAssertTrue(page.contains(#"<skyra-survey slug="org/feedback">"#))
         XCTAssertFalse(page.contains("padding"), "Layout is the app's, in SwiftUI")
+        XCTAssertTrue(
+            page.contains(#""rendererVariant":"classic""#),
+            "Scales stay in a row on a phone"
+        )
         XCTAssertFalse(page.contains("{{"))
     }
 
