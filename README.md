@@ -24,18 +24,33 @@ only. See the [changelog](CHANGELOG.md) for what changed.
 
 ```swift
 import Skyra
+import SwiftUI
 
-// Once, in your App struct's init.
-try? Skyra.configure(SkyraConfiguration(organization: "acme", language: "nb"))
-
-// Where a survey may show: ask with traits, then place the view in your page.
-@State private var survey: SkyraSurvey?
-
-SkyraSurveyView(survey)
-    .padding(.horizontal)
-    .task {
-        survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
+@main
+struct MyApp: App {
+    init() {
+        try? Skyra.configure(SkyraConfiguration(organization: "acme", language: "nb"))
     }
+
+    var body: some Scene {
+        WindowGroup { HomeView() }
+    }
+}
+
+struct HomeView: View {
+    @State private var survey: SkyraSurvey?
+
+    var body: some View {
+        ScrollView {
+            HomeContent()
+            SkyraSurveyView(survey)
+                .padding(.horizontal)
+        }
+        .task {
+            survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
+        }
+    }
+}
 ```
 
 The view shows nothing when there's no survey, is as tall as the survey when there is
