@@ -197,7 +197,7 @@ private struct SurveyWebView: UIViewRepresentable {
         }
 
         context.coordinator.loaded = survey.slug
-        guard let page = try? skyra.surveyPage(for: survey, template: template) else {
+        guard let page = try? skyra.page(for: survey, template: template) else {
             // Nothing to show. Hiding after this update keeps SwiftUI from changing state mid-update.
             let done = onDone
             Task { @MainActor in done() }

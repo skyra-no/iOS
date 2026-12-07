@@ -41,10 +41,13 @@ The view shows nothing when there's no survey, is as tall as the survey when the
 one, and hides itself when the visitor is done. Who sees which survey, and how often,
 is set in the Skyra dashboard.
 
-The [integration guide](Documentation/Installation.md) explains each step, where to
-ask, and errors. Your own instance, your own web view, merge rules and the JSON shape are in
-the [reference](Documentation/Reference.md). To integrate without this package, see
-[DIY](Documentation/DIY.md).
+## Documentation
+
+- [Guide](Documentation/Installation.md): set up Skyra, ask for a survey and show it,
+  using the package's defaults.
+- [Advanced use](Documentation/Advanced.md): your own web view or storage.
+- [DIY](Documentation/DIY.md): call the decision service and show the survey without
+  this package.
 
 ## Privacy
 

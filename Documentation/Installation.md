@@ -225,4 +225,4 @@ survey; it then asks Skyra for real.
 aren't fully switched on for your organisation: ask support@skyra.no.
 
 To show the survey in a web view of your own, see
-[your own web view](Reference.md#your-own-web-view).
+[advanced use](Advanced.md#your-own-web-view).
