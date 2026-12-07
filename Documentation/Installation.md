@@ -47,7 +47,7 @@ import Skyra
 import SwiftUI
 
 @main
-struct ShopApp: App {
+struct MyApp: App {
     init() {
         try? Skyra.configure(SkyraConfiguration(
             organization: "acme",
@@ -80,13 +80,13 @@ instance.
 ## 3. Ask for a survey
 
 ```swift
-let survey = try? await Skyra.shared.getSurveys(traits: ["screen": "product"]).first
+let survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
 ```
 
 `survey` is the survey Skyra wants to show this visitor right now, or `nil`. Traits are
 `[String: String]`. The ones you pass here are added to the configured ones, and the
-dashboard's audience rules match on them: a survey aimed at the product screen comes
-back when you pass `["screen": "product"]`.
+dashboard's audience rules match on them: a survey aimed at the home screen comes
+back when you pass `["screen": "home"]`.
 
 Ask when the visitor arrives somewhere a survey may show: when a screen appears, after
 an order goes through, or on a route change. Asking again, for example when SwiftUI
@@ -105,18 +105,17 @@ Place `SkyraSurveyView` where the survey should appear, as part of the page:
 import Skyra
 import SwiftUI
 
-struct ProductPage: View {
+struct HomeView: View {
     @State private var survey: SkyraSurvey?
 
     var body: some View {
         ScrollView {
-            ProductDetails()
+            HomeContent()
             SkyraSurveyView(survey)
                 .padding(.horizontal)
-            SimilarProducts()
         }
         .task {
-            survey = try? await Skyra.shared.getSurveys(traits: ["screen": "product"]).first
+            survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
         }
     }
 }
