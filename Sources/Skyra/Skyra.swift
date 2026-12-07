@@ -287,16 +287,49 @@ public final class Skyra: @unchecked Sendable {
         """
     }
 
-    /// The page for `survey`: `template` with `{{lang}}`, `{{slug}}` and `{{config}}` filled in.
-    /// `SkyraSurveyView` shows the same page; load it in your own web view, with `messageHandler`
-    /// registered, to show the survey yourself. The config is filled in last, so nothing stored in
-    /// it is read as a placeholder.
+    /// The page `SkyraSurveyView` shows. `page(for:template:css:)` fills in `{{lang}}`, `{{css}}`,
+    /// `{{config}}` and `{{slug}}`.
+    ///
+    /// Advanced: for your own web view. See Documentation/Advanced.md.
+    public static let defaultTemplate = """
+    <!doctype html>
+    <html lang="{{lang}}">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+          html, body { margin: 0; background: transparent; }
+          body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
+          skyra-survey { display: block; }
+        </style>
+        <style>{{css}}</style>
+        <script>{{config}}</script>
+        <script src="https://survey.skyra.no/skyra-survey.js"></script>
+      </head>
+      <body>
+        <skyra-survey slug="{{slug}}"></skyra-survey>
+      </body>
+    </html>
+    """
+
+    /// The page for `survey`, as `SkyraSurveyView` shows it: `template` with `{{lang}}`, `{{slug}}`,
+    /// `{{css}}` and `{{config}}` filled in. Load it in your own web view, with `messageHandler`
+    /// registered, to show the survey yourself. `css` is added after the page's own style. The
+    /// config is filled in last, so nothing stored in it is read as a placeholder.
     ///
     /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
-    public func page(for survey: SkyraSurvey, template: String) throws -> String {
+    public func page(
+        for survey: SkyraSurvey,
+        template: String = Skyra.defaultTemplate,
+        css: String = ""
+    ) throws -> String {
         template
             .replacingOccurrences(of: "{{lang}}", with: Self.attribute(survey.language))
             .replacingOccurrences(of: "{{slug}}", with: Self.attribute(survey.slug))
+            // Nothing in it can end the style element.
+            .replacingOccurrences(
+                of: "{{css}}",
+                with: css.replacingOccurrences(of: "</", with: "<\\/")
+            )
             .replacingOccurrences(of: "{{config}}", with: try widgetConfig(for: survey))
     }
 
