@@ -4,6 +4,8 @@ import WebKit
 
 /// Told when the survey in your web view changes state, after the SDK has stored it.
 /// Use it to close the web view when a survey is finished, or for your own analytics.
+///
+/// Advanced: for your own web view. `SkyraSurveyView` does this for you.
 @MainActor
 public protocol SkyraSurveyListener: AnyObject {
     /// `slug` is the survey, such as `acme/feedback`. Called on the main thread.
@@ -17,6 +19,8 @@ public extension Skyra {
     ///     configuration.userContentController.add(skyra.messageHandler, name: Skyra.messageHandlerName)
     ///
     /// Messages from embedded frames are ignored, so only your page can write state.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     @MainActor
     var messageHandler: WKScriptMessageHandler {
         SkyraMessageHandler(skyra: self, listener: nil)
@@ -24,6 +28,8 @@ public extension Skyra {
 
     /// The same handler, which also tells `listener` when a survey changes state. The listener is
     /// held weakly, so a view controller that owns the web view can be its own listener.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     @MainActor
     func messageHandler(listener: SkyraSurveyListener) -> WKScriptMessageHandler {
         SkyraMessageHandler(skyra: self, listener: listener)

@@ -253,6 +253,8 @@ public final class Skyra: @unchecked Sendable {
     /// It gives the widget the organisation, the traits `survey` was asked with, and a store filled
     /// with this visitor's state. Whatever the widget saves is posted to the script message handler
     /// named `skyra`; register `messageHandler` under that name to store it.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     public func widgetConfig(for survey: SkyraSurvey) throws -> String {
         try widgetConfig(traits: survey.traits)
     }
@@ -285,9 +287,13 @@ public final class Skyra: @unchecked Sendable {
         """
     }
 
-    /// `template` with `{{lang}}`, `{{slug}}` and `{{config}}` filled in for `survey`. The config is
-    /// filled in last, so nothing stored in it is read as a placeholder.
-    func surveyPage(for survey: SkyraSurvey, template: String) throws -> String {
+    /// The page for `survey`: `template` with `{{lang}}`, `{{slug}}` and `{{config}}` filled in.
+    /// `SkyraSurveyView` shows the same page; load it in your own web view, with `messageHandler`
+    /// registered, to show the survey yourself. The config is filled in last, so nothing stored in
+    /// it is read as a placeholder.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
+    public func page(for survey: SkyraSurvey, template: String) throws -> String {
         template
             .replacingOccurrences(of: "{{lang}}", with: Self.attribute(survey.language))
             .replacingOccurrences(of: "{{slug}}", with: Self.attribute(survey.slug))
@@ -342,7 +348,9 @@ public final class Skyra: @unchecked Sendable {
     // MARK: State and sync
 
     /// The visitor's whole state: the visitor ID and the last state of each survey. A first call
-    /// creates the visitor ID.
+    /// creates the visitor ID. Useful when troubleshooting.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     public func state() throws -> SkyraState {
         try store.snapshot()
     }
@@ -360,6 +368,8 @@ public final class Skyra: @unchecked Sendable {
     /// - At most 200 surveys are kept, the latest first.
     ///
     /// The decision service keeps nothing per visitor. It decides from the state stored here.
+    ///
+    /// Advanced: for your own web view or storage. See Documentation/Advanced.md.
     @discardableResult
     public func sync(_ state: SkyraState) throws -> SkyraState {
         guard Identifiers.isValidVisitorID(state.visitorId) else {

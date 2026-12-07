@@ -76,7 +76,7 @@ final class SurveyMomentTests: XCTestCase {
 
     func testATemplateGetsTheSurveysLanguageSlugAndConfig() throws {
         let sdk = try Fixture.sdk()
-        let page = try sdk.surveyPage(
+        let page = try sdk.page(
             for: SkyraSurvey(slug: "org/feedback", language: "nb"),
             template: #"<html lang="{{lang}}"><script>{{config}}</script><b slug="{{slug}}">"#
         )
@@ -93,7 +93,7 @@ final class SurveyMomentTests: XCTestCase {
             "progress": ["org/feedback": ["note": "{{slug}}", "lastSync": Fixture.now]],
         ] as [String: Any]))
 
-        let page = try sdk.surveyPage(
+        let page = try sdk.page(
             for: SkyraSurvey(slug: #"org/a"><script>"#, language: "nb"),
             template: #"{{config}}|{{slug}}"#
         )

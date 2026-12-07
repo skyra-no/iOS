@@ -6,6 +6,8 @@ import CoreFoundation
 /// Everything Skyra knows about one visitor on this device.
 ///
 /// Read it with `Skyra.state()`. Pass the widget's copy to `Skyra.sync(_:)` to merge the two.
+///
+/// Advanced: for your own web view or storage. See Documentation/Advanced.md.
 public struct SkyraState: Equatable, Sendable {
     /// What the visitor last did with a survey.
     public enum Status: String, Sendable {

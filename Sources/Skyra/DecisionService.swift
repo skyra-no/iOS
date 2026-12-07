@@ -25,6 +25,8 @@ public struct SkyraSurvey: Hashable, Identifiable, Sendable {
         slug
     }
 
+    /// For previews and tests. In the app, show the surveys `getSurveys(traits:)` returns: Skyra
+    /// decides which survey a visitor sees.
     public init(slug: String, language: String) {
         self.init(slug: slug, language: language, traits: [:])
     }
