@@ -42,7 +42,7 @@ one, and hides itself when the visitor is done. Who sees which survey, and how o
 is set in the Skyra dashboard.
 
 The [integration guide](Documentation/Installation.md) explains each step, where to
-ask, and errors. Your own instance, your own page, merge rules and the JSON shape are in
+ask, and errors. Your own instance, your own web view, merge rules and the JSON shape are in
 the [reference](Documentation/Reference.md). To integrate without this package, see
 [DIY](Documentation/DIY.md).
 

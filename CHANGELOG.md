@@ -10,7 +10,8 @@ Until 1.0, a new minor version can change the API. A patch version does not.
 - `SkyraSurveyView(survey)` shows a survey from `getSurveys` where you place it, as part
   of the page. The SDK builds the page, so the app writes no HTML. The view is as tall
   as the survey, and hides itself when the visitor is done: at once after ×, and
-  3 seconds after the thank-you card. Given `nil`, it shows nothing.
+  3 seconds after the thank-you card. Given `nil`, it shows nothing. Pass
+  `template:` to change the page; `SkyraSurveyView.defaultTemplate` is the default.
 - `SkyraSurvey` is `Identifiable` by its slug.
 - Each survey remembers the traits it was asked with. `widgetConfig(for:)` passes them
   to the widget and replaces `widgetConfig()`, which is removed.

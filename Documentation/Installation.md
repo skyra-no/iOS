@@ -121,19 +121,45 @@ struct ProductPage: View {
 }
 ```
 
-- With no survey, the view shows nothing and takes no space.
-- With a survey, it is exactly as tall as the survey, so your page scrolls as usual.
-  It has no background or frame of its own, and 16 points of space on each side.
-- It stores what the visitor does as it happens. A visitor who leaves halfway
-  continues at the same question next time.
-- It hides itself when the visitor is done: at once when they press ×, and 3 seconds
-  after they finish, so a thank-you card can be read.
+The view shows the survey where you place it, and nothing when there's none. It hides
+itself when the visitor is done.
 
-The survey can also go in a sheet or on its own screen. `SkyraSurvey` is
-`Identifiable`, so `.sheet(item: $survey) { SkyraSurveyView($0) }` works.
+It also works in a sheet: `.sheet(item: $survey) { SkyraSurveyView($0) }`.
 
-You can ask in one place and show in another. A view model or router asks and keeps
-the survey; the page shows it with `SkyraSurveyView(model.survey)`.
+You can also ask in a view model or router, and show `SkyraSurveyView(model.survey)` in
+the page.
+
+### Change how it looks
+
+The view shows this page, filling in `{{lang}}`, `{{config}}` and `{{slug}}`:
+
+```html
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      html, body { margin: 0; background: transparent; }
+      body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
+      skyra-survey { display: block; }
+    </style>
+    <script>{{config}}</script>
+    <script src="https://survey.skyra.no/skyra-survey.js"></script>
+  </head>
+  <body>
+    <skyra-survey slug="{{slug}}"></skyra-survey>
+  </body>
+</html>
+```
+
+To change it, copy it, edit the HTML or CSS, and pass it in:
+
+```swift
+SkyraSurveyView(survey, template: myTemplate)
+```
+
+Keep the three placeholders and the widget's script. The page is available as
+`SkyraSurveyView.defaultTemplate`.
 
 ## What the SDK remembers
 
@@ -198,5 +224,5 @@ survey; it then asks Skyra for real.
 **A finished survey comes back straight away, or progress is lost.** App surveys
 aren't fully switched on for your organisation: ask support@skyra.no.
 
-To show a survey in a page of your own instead of `SkyraSurveyView`, see
-[your own page](Reference.md#your-own-page).
+To show the survey in a web view of your own, see
+[your own web view](Reference.md#your-own-web-view).

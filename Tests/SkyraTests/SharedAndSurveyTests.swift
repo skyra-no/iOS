@@ -74,25 +74,32 @@ final class SurveyMomentTests: XCTestCase {
         ), "A survey the app made itself carries the configured traits only")
     }
 
-    func testThePageShowsTheSurveyInItsLanguageWithTheConfigBeforeTheWidget() throws {
+    func testATemplateGetsTheSurveysLanguageSlugAndConfig() throws {
         let sdk = try Fixture.sdk()
-        let page = try sdk.surveyPage(for: SkyraSurvey(slug: "org/feedback", language: "nb"))
+        let page = try sdk.surveyPage(
+            for: SkyraSurvey(slug: "org/feedback", language: "nb"),
+            template: #"<html lang="{{lang}}"><script>{{config}}</script><b slug="{{slug}}">"#
+        )
 
-        XCTAssertTrue(page.contains(#"<html lang="nb">"#))
-        XCTAssertTrue(page.contains(#"<skyra-survey slug="org/feedback"></skyra-survey>"#))
-        let config = try XCTUnwrap(page.range(of: "window.SKYRA_CONFIG"))
-        let widget =
-            try XCTUnwrap(page.range(of: #"src="https://survey.skyra.no/skyra-survey.js""#))
-        XCTAssertLessThan(config.lowerBound, widget.lowerBound)
-        XCTAssertTrue(page.contains(Skyra.heightScript), "Reports the survey's height")
+        XCTAssertTrue(page.hasPrefix(#"<html lang="nb"><script>(() => {"#))
+        XCTAssertTrue(page.contains("window.SKYRA_CONFIG"))
+        XCTAssertTrue(page.hasSuffix(#"</script><b slug="org/feedback">"#))
     }
 
-    func testThePageEscapesWhatTheAppPassesIn() throws {
+    func testThePageEscapesTheSlugAndNeverReadsTheConfigAsAPlaceholder() throws {
         let sdk = try Fixture.sdk()
-        let page = try sdk.surveyPage(for: SkyraSurvey(slug: #"org/a"><script>"#, language: "nb"))
+        try sdk.sync(SkyraState(widget: [
+            "state": ["_id": Fixture.olderVisitor],
+            "progress": ["org/feedback": ["note": "{{slug}}", "lastSync": Fixture.now]],
+        ] as [String: Any]))
 
-        XCTAssertFalse(page.contains("<script>\""))
-        XCTAssertTrue(page.contains(#"slug="org/a&quot;&gt;&lt;script&gt;""#))
+        let page = try sdk.surveyPage(
+            for: SkyraSurvey(slug: #"org/a"><script>"#, language: "nb"),
+            template: #"{{config}}|{{slug}}"#
+        )
+
+        XCTAssertTrue(page.hasSuffix(#"|org/a&quot;&gt;&lt;script&gt;"#))
+        XCTAssertTrue(page.contains("{{slug}}"), "Stored text stays as it was")
     }
 }
 
@@ -215,7 +222,6 @@ final class SurveyLoadTests: XCTestCase {
         <style>body { margin: 0 } #skyra { display: flow-root; padding: 12px 16px }
         skyra-survey { display: block }</style>
         <div id="skyra"><skyra-survey></skyra-survey></div>
-        <script>\(Skyra.heightScript)</script>
         <script>
           const survey = document.querySelector("skyra-survey")
           setTimeout(() => { survey.style.height = "200px" }, 300)
