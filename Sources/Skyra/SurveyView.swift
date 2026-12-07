@@ -159,8 +159,10 @@ public struct SkyraSurveyView: View {
                 onHeight: { height = $0 },
                 onDone: { finish(survey, $0) }
             )
-            // At least 1 point, so the widget sees itself on screen before it has measured.
-            .frame(height: max(height, 1))
+            // As tall as the survey where there's room, such as in a ScrollView. Where there isn't,
+            // such as in a sheet, it takes the room it gets and scrolls itself. At least 1 point, so
+            // the widget sees itself on screen before it has measured.
+            .frame(minHeight: 1, idealHeight: max(height, 1), maxHeight: max(height, 1))
             .task(id: survey.answer) {
                 // A survey that never appears, for example offline, would otherwise stay forever.
                 try? await Task.sleep(nanoseconds: Self.loadTimeout)
@@ -182,6 +184,23 @@ public struct SkyraSurveyView: View {
     }
 }
 
+/// Scrolls only when it's shorter than the survey, so in a page the page scrolls instead.
+private final class SurveyWebKitView: WKWebView {
+    /// The survey's height as the page measured it. The scroll view's own content size lags behind.
+    var surveyHeight: CGFloat = 0 {
+        didSet { updateScrolling() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        updateScrolling()
+    }
+
+    func updateScrolling() {
+        scrollView.isScrollEnabled = surveyHeight > bounds.height + 1
+    }
+}
+
 private struct SurveyWebView: UIViewRepresentable {
     let survey: SkyraSurvey
     let skyra: Skyra
@@ -200,12 +219,12 @@ private struct SurveyWebView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-        // The view is as tall as the survey, so the page scrolls with the app's own content.
+        let webView = SurveyWebKitView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.bounces = false
+        webView.updateScrolling()
         return webView
     }
 
@@ -227,7 +246,10 @@ private struct SurveyWebView: UIViewRepresentable {
             into: webView,
             page: page,
             completedDelay: 3,
-            onHeight: onHeight,
+            onHeight: { [weak webView] in
+                (webView as? SurveyWebKitView)?.surveyHeight = $0
+                onHeight($0)
+            },
             onDone: { onDone($0) }
         )
     }
