@@ -28,6 +28,31 @@ webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
   once on `.rejected`, and about 3 seconds after `.completed`.
 - The web view isn't sized to the survey. Give it a height.
 
+`Skyra.defaultTemplate`:
+
+```html
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      html, body { margin: 0; background: transparent; }
+      body { display: flow-root; }
+      skyra-survey { display: block; }
+    </style>
+    <script>{{config}}</script>
+    <script src="https://survey.skyra.no/skyra-survey.js"></script>
+  </head>
+  <body>
+    <skyra-survey slug="{{slug}}"></skyra-survey>
+  </body>
+</html>
+```
+
+`{{config}}` becomes the widget's configuration: your organisation, the survey's traits,
+the classic renderer, and the visitor's history, with a store that reports back to
+`messageHandler`.
+
 ## Your own storage
 
 By default the SDK keeps its state in the app's standard UserDefaults.
