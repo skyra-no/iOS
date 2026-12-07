@@ -63,6 +63,16 @@ final class SurveyMomentTests: XCTestCase {
         XCTAssertEqual(Set([asked, Fixture.feedback]).count, 1)
     }
 
+    func testEachAnswerIsNewEvenForTheSameSurvey() async throws {
+        let sdk = try Fixture.sdk(service: StubDecisionService(answer: [Fixture.feedback]))
+
+        let first = try await sdk.getSurveys()[0]
+        let second = try await sdk.getSurveys()[0]
+
+        XCTAssertEqual(first, second, "Same survey")
+        XCTAssertNotEqual(first.answer, second.answer, "So a view shows it again after it was done")
+    }
+
     func testEachSurveyTellsTheWidgetTheTraitsItWasAskedWith() async throws {
         let sdk = try Fixture.sdk(
             service: StubDecisionService(answer: [Fixture.feedback]),

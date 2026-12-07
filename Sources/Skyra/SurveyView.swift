@@ -115,8 +115,9 @@ import SwiftUI
 /// be read. With no survey, or when Skyra isn't configured, it shows nothing and takes no space.
 /// It uses `Skyra.shared` unless you pass your own instance.
 ///
-/// `onDone` is told `.completed` or `.rejected` when the view hides itself. Use it to close a
-/// sheet the survey is in, or for your own analytics:
+/// `onDone` is told when the view hides itself: `.completed` or `.rejected`, or `nil` when the
+/// survey couldn't be shown, for example offline. Use it to close a sheet the survey is in, or
+/// for your own analytics:
 ///
 ///     .sheet(item: $survey) { survey in
 ///         SkyraSurveyView(survey, onDone: { _ in self.survey = nil })
@@ -129,15 +130,19 @@ public struct SkyraSurveyView: View {
     private let survey: SkyraSurvey?
     private let skyra: Skyra?
     private let css: String
-    private let onDone: ((SkyraState.Status) -> Void)?
+    private let onDone: ((SkyraState.Status?) -> Void)?
     @State private var height: CGFloat = 0
-    @State private var done: String?
+    /// The answer whose survey is done. A new answer for the same survey shows it again.
+    @State private var done: UUID?
+
+    /// How long a survey may take to appear before the view gives up, for example offline.
+    private static let loadTimeout: UInt64 = 10_000_000_000
 
     public init(
         _ survey: SkyraSurvey?,
         skyra: Skyra? = nil,
         css: String = "",
-        onDone: ((SkyraState.Status) -> Void)? = nil
+        onDone: ((SkyraState.Status?) -> Void)? = nil
     ) {
         self.survey = survey
         self.skyra = skyra
@@ -146,22 +151,34 @@ public struct SkyraSurveyView: View {
     }
 
     public var body: some View {
-        if let survey, done != survey.slug {
+        if let survey, done != survey.answer {
             SurveyWebView(
                 survey: survey,
                 skyra: skyra ?? Skyra.shared,
                 css: css,
                 onHeight: { height = $0 },
-                onDone: { state in
-                    done = survey.slug
-                    if let state {
-                        onDone?(state)
-                    }
-                }
+                onDone: { finish(survey, $0) }
             )
             // At least 1 point, so the widget sees itself on screen before it has measured.
             .frame(height: max(height, 1))
+            .task(id: survey.answer) {
+                // A survey that never appears, for example offline, would otherwise stay forever.
+                try? await Task.sleep(nanoseconds: Self.loadTimeout)
+                if !Task.isCancelled, height == 0 {
+                    finish(survey, nil)
+                }
+            }
         }
+    }
+
+    private func finish(_ survey: SkyraSurvey, _ state: SkyraState.Status?) {
+        guard done != survey.answer else {
+            return
+        }
+
+        done = survey.answer
+        height = 0
+        onDone?(state)
     }
 }
 

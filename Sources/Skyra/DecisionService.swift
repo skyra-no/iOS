@@ -20,6 +20,9 @@ public struct SkyraSurvey: Hashable, Identifiable, Sendable {
     /// The traits passed to the `getSurveys(traits:)` call that returned it, so the widget is told
     /// the same moment.
     let traits: [String: String]
+    /// Which answer this survey came from. Each `getSurveys(traits:)` call gives a new one, so a
+    /// view can tell "Skyra picked this survey again" from "still the same answer".
+    let answer = UUID()
 
     public var id: String {
         slug

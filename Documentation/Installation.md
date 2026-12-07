@@ -124,14 +124,15 @@ struct ProductPage: View {
 The view shows the survey where you place it, and nothing when there's none. It hides
 itself when the visitor is done.
 
-`onDone` tells you when that happens, with `.completed` or `.rejected`. Use it to close a
-sheet, or for your own analytics:
+`onDone` tells you when that happens: `.completed`, `.rejected`, or `nil` if the survey
+couldn't be shown, for example offline. Use it to close a sheet, or for your own
+analytics:
 
 ```swift
 .sheet(item: $survey) { survey in
     SkyraSurveyView(survey, onDone: { state in
         self.survey = nil
-        analytics.log("survey \(state)")
+        if let state { analytics.log("survey \(state)") }
     })
 }
 ```
