@@ -23,18 +23,14 @@ webView.loadHTMLString(html, baseURL: URL(string: "https://app.acme.com")!)
   For different HTML, pass `template:` with `{{lang}}`, `{{config}}` and `{{slug}}`. You
   then own that page, and changes to ours won't reach it.
 - Use an `https` base URL. The host doesn't have to exist.
-- Register one handler under `Skyra.messageHandlerName`; registering the name twice
-  crashes the app. Remove it when you're done with the web view.
+- Register one handler under `Skyra.messageHandlerName`.
 - Your `SkyraSurveyListener` is told each change after it's stored. Close the survey at
   once on `.rejected`, and about 3 seconds after `.completed`.
 - The web view isn't sized to the survey. Give it a height.
 
 ## Your own storage
 
-Most apps don't need this. By default the SDK keeps its state in the app's standard
-UserDefaults. Use your own storage if you want Skyra's data apart from the app's
-settings, for example to clear it on logout without touching anything else, or to
-keep it encrypted or in a file.
+By default the SDK keeps its state in the app's standard UserDefaults.
 
 ```swift
 try Skyra.configure(
@@ -51,9 +47,7 @@ the value in one go, so nothing else writes in between, and throw if it fails.
 
 ## Your own instance
 
-`Skyra.shared` is one instance for the whole app. If you'd rather pass Skyra in
-explicitly, for example through your own dependency container or in tests, create an
-instance and keep it:
+To pass Skyra in yourself instead of using `Skyra.shared`, create an instance:
 
 ```swift
 let skyra = try Skyra(configuration: .init(organization: "acme"))
@@ -64,9 +58,6 @@ SkyraSurveyView(survey, skyra: skyra)
 
 Instances for the same organisation share the same stored state, so they always agree
 on what the visitor has done.
-
-`getSurveys` returns every survey Skyra allows right now, in Skyra's order. A survey the
-visitor has started always comes first, so show the first one.
 
 ## How the state is kept
 

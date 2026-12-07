@@ -33,14 +33,9 @@ In your project: Xcode 16.0+ and an app supporting iOS 15+. The examples use Swi
 
 ## 1. Add the SDK
 
-1. In Xcode, choose **File → Add Package Dependencies…**.
-2. Enter `https://github.com/skyra-no/iOS`.
-3. Choose **Up to Next Minor Version** and enter `0.3.0`.
-4. Add the **Skyra** product to your app target.
+Add `https://github.com/skyra-no/iOS` with **Up to Next Minor Version** from `0.3.0`.
 
 ## 2. Set up Skyra when the app starts
-
-Call `Skyra.configure` in your `App` struct's `init`:
 
 ```swift
 import Skyra
@@ -61,9 +56,7 @@ struct MyApp: App {
 }
 ```
 
-If your app starts from an `AppDelegate`, call it in
-`application(_:didFinishLaunchingWithOptions:)` instead. After that, `Skyra.shared`
-works anywhere in the app: in views, view models, routers and coordinators.
+After that, `Skyra.shared` works anywhere in the app.
 
 | Setting | Meaning |
 | --- | --- |
@@ -83,19 +76,13 @@ instance.
 let survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
 ```
 
-`survey` is the survey Skyra wants to show this visitor right now, or `nil`. Traits are
-`[String: String]`. The ones you pass here are added to the configured ones, and the
-dashboard's audience rules match on them: a survey aimed at the home screen comes
-back when you pass `["screen": "home"]`.
+`survey` is the survey to show, or `nil`. Skyra matches the traits against the survey's
+audience rules, so a survey aimed at the home screen comes back with `["screen": "home"]`.
 
-Ask when the visitor arrives somewhere a survey may show: when a screen appears, after
-an order goes through, or on a route change. Asking again, for example when SwiftUI
-shows the screen a second time, is harmless. Skyra decides from what the visitor has
-already done, and won't show a survey it shouldn't.
+Ask wherever a survey may show. Asking again is harmless.
 
-`try?` turns every error into "no survey this time". The request gives up after 1.5
-seconds and isn't retried. To find out why there's no survey, use `do`/`catch` and see
-[Errors](#errors).
+`try?` means an error just shows no survey. To see why, use `do`/`catch`
+([Errors](#errors)).
 
 ## 4. Show the survey
 
@@ -125,29 +112,19 @@ The view shows the survey where you place it, and nothing when there's none. It 
 itself when the visitor is done.
 
 `onDone` tells you when that happens: `.completed`, `.rejected`, or `nil` if the survey
-couldn't be shown, for example offline. Use it to close a sheet, or for your own
-analytics:
+couldn't be shown, for example offline. In a sheet, use it to close the sheet:
 
 ```swift
 .sheet(item: $survey) { survey in
-    SkyraSurveyView(survey, onDone: { state in
-        self.survey = nil
-        if let state { analytics.log("survey \(state)") }
-    })
+    SkyraSurveyView(survey, onDone: { _ in self.survey = nil })
 }
 ```
 
-You can also ask in a view model or router, and show `SkyraSurveyView(model.survey)` in
-the page.
-
 ### Layout and look
 
-Lay the view out like any other SwiftUI view: `.padding()`, `.frame()` and
-`.background()` work as usual. It has no padding or background of its own. In a
-`.frame(maxHeight:)` or a sheet smaller than the survey, it scrolls inside.
-
-The survey's own colours and fonts are set in the Skyra dashboard. To change the
-page's HTML, see [advanced use](Advanced.md#your-own-web-view).
+The view has no padding or background of its own, and scrolls inside when it has less
+room than the survey. The survey's colours and fonts are set in the Skyra dashboard. To
+change the page's HTML, see [advanced use](Advanced.md#your-own-web-view).
 
 ## What the SDK remembers
 
@@ -158,15 +135,13 @@ For each survey, the SDK keeps the visitor's last step:
 | `.capture` | The survey loaded and its session started. The visitor may not have answered yet. | Still returned, first, and continues at the same question. |
 | `.completed` | The visitor finished. | Left out until **Retake in** has passed. |
 | `.rejected` | The visitor closed it with × before finishing. | Left out until **Retrigger after** has passed. |
-| `.selected` | Only found in older data. | Still returned. |
 
 Skyra also shows each app survey to only its share of visitors. A visitor who isn't
 picked gets nothing for a while, at least an hour, however often the app asks. One who
 started answering always gets it back.
 
 The share of visitors and the retake and retrigger times are set on the survey in
-Skyra, so you can change them without an app update. A survey's entry is dropped 400
-days after it last changed.
+Skyra, so you can change them without an app update.
 
 To show a survey to a visitor only once, set **Retake in** and **Retrigger after** to
 their longest, 12 months. To keep a group of users from seeing surveys, send a trait
@@ -177,22 +152,20 @@ such as `surveys: "off"` and exclude it with an audience rule on each survey.
 | Error | Meaning |
 | --- | --- |
 | `SkyraError.notConfigured` | `Skyra.shared` was used before `Skyra.configure`. `SkyraSurveyView` shows nothing and calls `onDone(nil)`. |
-| `SkyraError.invalidConfiguration` | A setting is not usable. Traits: at most 50 traits, `channel` included; names of letters, digits, `_` and `-`; values up to 256 characters. |
-| `SkyraError.invalidTraits` | A trait passed to `getSurveys` breaks the same rules, or configured and passed traits together, with `channel`, exceed 50. |
+| `SkyraError.invalidConfiguration` | A setting is not usable. Traits: at most 49; names of letters, digits, `_` and `-`; values up to 256 characters. |
+| `SkyraError.invalidTraits` | A trait passed to `getSurveys` breaks the same rules, or configured and passed traits together exceed 49. |
 | `SkyraError.invalidState` | What was stored is not readable or has no valid visitor ID. |
 | `SkyraError.storageFailure` | The state could not be read or written. |
 | `SkyraError.requestTooLarge` | The request would exceed the service's 64 KB limit. Send fewer or shorter traits. |
 | `SkyraError.decisionHTTPStatus(code)` | Skyra answered with this status. 404 means it doesn't know the organisation. |
 | `SkyraError.invalidDecisionResponse` | Skyra's answer could not be understood. |
 
-`getSurveys` can also throw `URLError`, for example on a timeout, and
-`CancellationError` when its task is cancelled, such as when the visitor leaves the
-screen before Skyra answers.
+`getSurveys` can also throw `URLError` and `CancellationError`. It gives up after 1.5
+seconds and doesn't retry.
 
 ## Troubleshooting
 
 **No survey comes back.**
-- Replace `try?` with `do`/`catch` and print the error.
 - Check the survey: published, inline, set to **App** under **Where to show**, and the
   traits you pass match its audience rules, including the screen. If **Where to show**
   has no **App** choice, ask support@skyra.no.
@@ -205,9 +178,8 @@ screen before Skyra answers.
 - If your app only allows some hosts, allow `ingest.skyra.no` (the decision service)
   and `survey.skyra.no` (the survey itself).
 
-**The survey doesn't show in SwiftUI previews.** Previews don't run your `App` struct,
-so Skyra isn't configured there. Call `Skyra.configure` inside the preview to see a
-survey; it then asks Skyra for real.
+**The survey doesn't show in SwiftUI previews.** Call `Skyra.configure` in the preview.
+It then asks Skyra for real.
 
 **A finished survey comes back straight away, or progress is lost.** App surveys
 aren't fully switched on for your organisation: ask support@skyra.no.

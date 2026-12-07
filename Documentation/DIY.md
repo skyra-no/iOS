@@ -8,8 +8,7 @@ How to show Skyra surveys in an app when you don't use this package.
 > store format in part 2 is the widget's own and can still change. Contact
 > [support@skyra.no](mailto:support@skyra.no) before you ship a DIY integration.
 
-This page describes how your app talks to Skyra. How you build the rest of the app is
-up to you. The survey is set up in the dashboard the same way as for the package, see
+The survey is set up in the dashboard the same way as for the package, see
 [what you need](Installation.md#what-you-need).
 
 ## 1. The decision service
@@ -70,10 +69,9 @@ The `User-Agent` must name your app, its version and the operating system, such 
 
 A few rules for sending it:
 
-- **Give up after 1.5 seconds, and don't try again.** A slow answer would hold up the
-  screen.
+- **Give up after 1.5 seconds, and don't try again.**
 - **Ask once per screen or trait change.**
-- **Don't cache the answer.** It's only right for that visitor at that moment.
+- **Don't cache the answer.**
 - **Keep the body under 64 KB.** Skyra refuses larger requests. Long trait values are the
   usual cause.
 - **No cookies, and don't follow redirects.** Skyra doesn't use cookies, and the request
@@ -151,8 +149,6 @@ The widget writes these through Skyra Store, below:
 | `Capture` | As soon as the survey has loaded, before the first answer. It stays `Capture` while the visitor answers, and if they leave and come back |
 | `Completed` | After the last answer. If the survey ends with a thank-you card, as soon as the card shows |
 | `Rejected` | When the visitor closes the survey with × before finishing |
-
-Older data can also hold `Selected`. Accept it as a valid state.
 
 ### How long to keep it
 
