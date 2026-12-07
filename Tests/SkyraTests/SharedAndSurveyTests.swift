@@ -9,38 +9,48 @@ final class SharedInstanceTests: XCTestCase {
         super.tearDown()
     }
 
-    func testSharedThrowsUntilConfigured() throws {
+    func testSharedThrowsNotConfiguredUntilConfigured() async throws {
         SharedInstance.current = nil
-        XCTAssertThrowsError(try Skyra.shared) {
+        do {
+            _ = try await Skyra.shared.getSurveys()
+            XCTFail("Expected notConfigured")
+        } catch {
+            XCTAssertEqual(error as? SkyraError, .notConfigured)
+        }
+        XCTAssertThrowsError(try Skyra.shared.state()) {
+            XCTAssertEqual($0 as? SkyraError, .notConfigured)
+        }
+        XCTAssertThrowsError(try Skyra.shared.page(for: Fixture.feedback)) {
             XCTAssertEqual($0 as? SkyraError, .notConfigured)
         }
 
         try Skyra.configure(.init(organization: "org", persistence: .ephemeral))
 
-        XCTAssertEqual(try Skyra.shared.configuration.organization, "org")
+        XCTAssertEqual(Skyra.shared.configuration.organization, "org")
+        XCTAssertNoThrow(try Skyra.shared.state())
     }
 
     func testConfiguringAgainReplacesTheInstanceAndKeepsTheState() throws {
         let storage = SkyraMemoryStorage()
         try Skyra.configure(.init(organization: "org", language: "nb"), storage: storage)
-        let first = try Skyra.shared
+        let first = Skyra.shared
         let visitor = try first.state().visitorId
 
         try Skyra.configure(.init(organization: "org", language: "en"), storage: storage)
 
-        XCTAssertFalse(try Skyra.shared === first)
-        XCTAssertEqual(try Skyra.shared.configuration.language, "en")
+        XCTAssertFalse(Skyra.shared === first)
+        XCTAssertEqual(Skyra.shared.configuration.language, "en")
         XCTAssertEqual(try Skyra.shared.state().visitorId, visitor)
     }
 
     func testAnUnusableConfigurationKeepsTheCurrentInstance() throws {
         try Skyra.configure(.init(organization: "org", persistence: .ephemeral))
-        let configured = try Skyra.shared
+        let configured = Skyra.shared
 
         XCTAssertThrowsError(try Skyra.configure(.init(organization: "not a slug"))) {
             XCTAssertEqual($0 as? SkyraError, .invalidConfiguration)
         }
-        XCTAssertTrue(try Skyra.shared === configured)
+        XCTAssertTrue(Skyra.shared === configured)
     }
 }
 
@@ -146,7 +156,7 @@ final class SurveyLoadTests: XCTestCase {
             page: page,
             completedDelay: delay,
             onHeight: { events("height \(Int($0))") },
-            onDone: { events("done") }
+            onDone: { events("done \($0.rawValue)") }
         )
         return webView
     }
@@ -167,9 +177,9 @@ final class SurveyLoadTests: XCTestCase {
         var events: [String] = []
         let webView = load(post("org/feedback", "Rejected"), sdk: sdk) { events.append($0) }
 
-        run { events == ["done"] }
+        run { events == ["done Rejected"] }
 
-        XCTAssertEqual(events, ["done"])
+        XCTAssertEqual(events, ["done Rejected"])
         XCTAssertEqual(try sdk.state().surveys["org/feedback"]?.state, .rejected)
         _ = webView
     }
@@ -186,7 +196,7 @@ final class SurveyLoadTests: XCTestCase {
         XCTAssertEqual(events, [], "Stored at once, still showing")
 
         run(1)
-        XCTAssertEqual(events, ["done"])
+        XCTAssertEqual(events, ["done Completed"])
         _ = webView
     }
 
@@ -210,10 +220,10 @@ final class SurveyLoadTests: XCTestCase {
         let page = post("org/feedback", "Rejected") + post("org/feedback", "Rejected")
         let webView = load(page, sdk: sdk) { events.append($0) }
 
-        run { events == ["done"] }
+        run { events == ["done Rejected"] }
         run(0.5)
 
-        XCTAssertEqual(events, ["done"])
+        XCTAssertEqual(events, ["done Rejected"])
         _ = webView
     }
 
@@ -224,10 +234,10 @@ final class SurveyLoadTests: XCTestCase {
         let webView = load("<p>waiting</p>", sdk: sdk) { first.append($0) }
 
         _ = load(post("org/feedback", "Rejected"), sdk: sdk, into: webView) { second.append($0) }
-        run { second == ["done"] }
+        run { second == ["done Rejected"] }
 
         XCTAssertEqual(first, [])
-        XCTAssertEqual(second, ["done"])
+        XCTAssertEqual(second, ["done Rejected"])
     }
 
     func testTheHeightFollowsTheSurveyAndIsZeroUntilItShows() throws {

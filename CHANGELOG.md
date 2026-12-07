@@ -6,12 +6,12 @@ Until 1.0, a new minor version can change the API. A patch version does not.
 
 - `Skyra.configure(_:storage:)` sets Skyra up once when the app starts, and
   `Skyra.shared` reaches it from any view, view model or router. Using `shared` before
-  `configure` throws `SkyraError.notConfigured`.
+  `configure` makes its calls throw `SkyraError.notConfigured`.
 - `SkyraSurveyView(survey)` shows a survey from `getSurveys` where you place it, as part
   of the page. The SDK builds the page, so the app writes no HTML. The view is as tall
   as the survey, and hides itself when the visitor is done: at once after ×, and
-  3 seconds after the thank-you card. Given `nil`, it shows nothing. Pass
-  `css:` to change how it looks.
+  3 seconds after the thank-you card. Given `nil`, it shows nothing. `onDone:` tells
+  you when it hides, for example to close a sheet. Pass `css:` to change how it looks.
 - `skyra.page(for:template:css:)` builds the same page for your own web view.
 - `SkyraSurvey` is `Identifiable` by its slug.
 - Each survey remembers the traits it was asked with. `widgetConfig(for:)` passes them
