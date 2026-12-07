@@ -34,7 +34,7 @@ try? Skyra.configure(SkyraConfiguration(organization: "acme", language: "nb"))
 SkyraSurveyView(survey)
     .padding(.horizontal)
     .task {
-        survey = try? await Skyra.shared.getSurveys(traits: ["screen": "product"]).first
+        survey = try? await Skyra.shared.getSurveys(traits: ["screen": "home"]).first
     }
 ```
 

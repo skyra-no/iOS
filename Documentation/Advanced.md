@@ -58,7 +58,7 @@ instance and keep it:
 ```swift
 let skyra = try Skyra(configuration: .init(organization: "acme"))
 
-let survey = try? await skyra.getSurveys(traits: ["screen": "product"]).first
+let survey = try? await skyra.getSurveys(traits: ["screen": "home"]).first
 SkyraSurveyView(survey, skyra: skyra)
 ```
 
