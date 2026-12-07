@@ -12,8 +12,9 @@ Until 1.0, a new minor version can change the API. A patch version does not.
   as the survey, and hides itself when the visitor is done: at once after ×, and
   3 seconds after the thank-you card. Given `nil`, it shows nothing. `onDone:` tells
   you when it hides, for example to close a sheet: `.completed`, `.rejected`, or `nil`
-  when the survey couldn't be shown. Pass `css:` to change how it looks.
-- `skyra.page(for:template:css:)` builds the same page for your own web view.
+  when the survey couldn't be shown. It has no padding or background of its own: lay it
+  out with SwiftUI.
+- `skyra.page(for:template:)` builds the same page for your own web view.
 - `SkyraSurvey` is `Identifiable` by its slug.
 - Each survey remembers the traits it was asked with. `widgetConfig(for:)` passes them
   to the widget and replaces `widgetConfig()`, which is removed.

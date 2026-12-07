@@ -257,7 +257,7 @@ Skyra returned, the Skyra Store script from part 2, and the widget's script:
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
       html, body { margin: 0; background: transparent; }
-      body { display: flow-root; padding: 12px 16px; --skyra-app-chrome-position: static; }
+      body { display: flow-root; --skyra-app-chrome-position: static; }
       skyra-survey { display: block; }
     </style>
     <script>/* the Skyra Store script from part 2 */</script>
